@@ -1,29 +1,59 @@
 <%- include('partials/header') %>
-<!-- Profile card (Lab 4 Exercise 5) -->
 <section class="profile-card">
-  <% if (a.profile_image) { %><img class="profile-img" src="/uploads/<%= a.profile_image %>" alt="Profile"><% } else { %><div class="profile-img ph"><%= a.full_name[0] %></div><% } %>
-  <h2><%= a.full_name %></h2>
-  <p class="designation"><%= a.job_title || 'Alumni' %><%= a.company ? ' at ' + a.company : '' %></p>
-  <div class="profile-info">
-    <p><strong>Email:</strong> <%= a.email %></p>
-    <p><strong>Phone:</strong> <%= a.phone || '-' %></p>
-    <p><strong>Department:</strong> <%= a.department || '-' %></p>
-    <p><strong>Batch:</strong> <%= a.graduation_year || '-' %></p>
-    <p><strong>Degree:</strong> <%= a.degree_program || '-' %></p>
-    <p><strong>CGPA:</strong> <%= a.cgpa || '-' %></p>
-    <p><strong>Employment:</strong> <%= a.employment_status || '-' %></p>
-    <p><strong>Skills:</strong> <%= a.skills || '-' %></p>
-    <% if (a.linkedin) { %><p><strong>LinkedIn:</strong> <a href="<%= a.linkedin %>" target="_blank" rel="noopener">Open profile</a></p><% } %>
-    <% if (a.bio) { %><p><strong>Bio:</strong> <%= a.bio %></p><% } %>
-  </div>
-  <div class="profile-actions">
-    <% if (canEdit) { %><a class="btn" href="/alumni/<%= a.id %>/edit">Edit Profile</a><% } %>
-    <a class="btn btn-teal" href="/alumni/<%= a.id %>/pdf">Download PDF</a>
-    <% if (a.resume) { %><a class="btn btn-light" href="/uploads/documents/<%= a.resume %>" target="_blank">Resume</a><% } %>
-    <% if (currentUser.role === 'admin' && a.user_id !== currentUser.id) { %>
-  <form method="POST" action="/alumni/<%= a.id %>/delete" onsubmit="return confirm('Delete this alumni permanently?')"><button class="btn btn-danger">Delete</button></form>
-     <% } %>  
-    <a class="btn btn-light" href="/alumni">Back</a>
+  <div class="profile-banner"></div>
+  <div class="profile-body">
+    <% if (a.profile_image) { %><img class="profile-img" src="/uploads/<%= a.profile_image %>" alt="Profile"><% } else { %><div class="profile-img ph" style="display:flex;align-items:center;justify-content:center;background:#94a3b8;color:#fff"><%= a.full_name[0] %></div><% } %>
+    <h2><%= a.full_name %></h2>
+    <p class="designation"><%= a.job_title || 'Alumni' %><%= a.company ? ' at ' + a.company : '' %></p>
+    <div>
+      <% if (a.open_to_mentor) { %><span class="pill mentor">Open to mentor</span><% } %>
+      <% if (a.featured) { %><span class="pill featured">★ Success story</span><% } %>
+    </div>
+
+    <% if (mine) { %>
+      <div style="text-align:left;margin-top:16px">
+        <strong>Profile completeness: <%= percent %>%</strong>
+        <div class="progress"><span style="width:<%= percent %>%"></span></div>
+        <% if (percent < 100) { %><small class="muted">Complete your profile so other alumni can find you. <a href="/alumni/<%= a.id %>/edit">Edit profile</a></small><% } %>
+      </div>
+    <% } %>
+
+    <div class="profile-info">
+      <p><strong>Email:</strong> <%= a.email %></p>
+      <p><strong>Phone:</strong> <%= a.phone || '-' %></p>
+      <p><strong>Department:</strong> <%= a.department || '-' %></p>
+      <p><strong>Batch:</strong> <%= a.graduation_year || '-' %></p>
+      <p><strong>Degree:</strong> <%= a.degree_program || '-' %></p>
+      <p><strong>CGPA:</strong> <%= a.cgpa || '-' %></p>
+      <p><strong>Employment:</strong> <%= a.employment_status || '-' %></p>
+      <p><strong>Skills:</strong> <% (a.skills || '').split(',').filter(Boolean).forEach(s => { %><span class="chip"><%= s.trim() %></span><% }) %><%= a.skills ? '' : '-' %></p>
+      <% if (a.linkedin) { %><p><strong>LinkedIn:</strong> <a href="<%= a.linkedin %>" target="_blank" rel="noopener">Open profile</a></p><% } %>
+      <% if (a.bio) { %><p><strong>Bio:</strong> <%= a.bio %></p><% } %>
+    </div>
+
+    <% if (a.open_to_mentor && !mine) { %>
+      <div class="mentor-box">
+        <strong>Request mentorship</strong>
+        <p class="muted" style="margin:4px 0 0">Write a short message. It is emailed to <%= a.full_name %>, who can reply to you directly.</p>
+        <form method="POST" action="/alumni/<%= a.id %>/mentor">
+          <textarea name="message" rows="3" placeholder="Hi! I am interested in ... and would love your advice." required minlength="10"></textarea>
+          <button class="btn btn-sm" style="margin-top:10px">Send request</button>
+        </form>
+      </div>
+    <% } %>
+
+    <div class="profile-actions">
+      <% if (canEdit) { %><a class="btn" href="/alumni/<%= a.id %>/edit">Edit Profile</a><% } %>
+      <a class="btn btn-teal" href="/alumni/<%= a.id %>/pdf">Download PDF</a>
+      <% if (a.resume) { %><a class="btn btn-light" href="/uploads/documents/<%= a.resume %>" target="_blank">Resume</a><% } %>
+      <% if (currentUser.role === 'admin') { %>
+        <form method="POST" action="/alumni/<%= a.id %>/feature"><button class="btn btn-light"><%= a.featured ? '★ Remove from stories' : '☆ Feature in stories' %></button></form>
+      <% } %>
+      <% if (currentUser.role === 'admin' && a.user_id !== currentUser.id) { %>
+        <form method="POST" action="/alumni/<%= a.id %>/delete" onsubmit="return confirm('Delete this alumni permanently?')"><button class="btn btn-danger">Delete</button></form>
+      <% } %>
+      <a class="btn btn-light" href="/alumni">Back</a>
+    </div>
   </div>
 </section>
 <%- include('partials/footer') %>

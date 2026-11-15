@@ -1,0 +1,63 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Admin dashboard</h1>
+  <div class="actions"><a class="btn" href="/alumni/new">+ Add Alumni</a><a class="btn btn-teal" href="/admin/export.csv">Export CSV</a><a class="btn btn-light" href="/alumni/pdf">PDF list</a></div>
+</div>
+<section class="stats six">
+  <div class="stat-card"><h3>Alumni</h3><p data-count="<%= totals.alumni %>">0</p></div>
+  <div class="stat-card"><h3>Mentors</h3><p data-count="<%= totals.mentors %>">0</p></div>
+  <div class="stat-card"><h3>Subscribers</h3><p data-count="<%= totals.subscribers %>">0</p></div>
+  <div class="stat-card"><h3>Jobs</h3><p data-count="<%= totals.jobs %>">0</p></div>
+  <div class="stat-card"><h3>Events</h3><p data-count="<%= totals.events %>">0</p></div>
+  <div class="stat-card"><h3>RSVPs</h3><p data-count="<%= totals.rsvps %>">0</p></div>
+</section>
+
+<section class="charts">
+  <div class="chart-box"><h3>Alumni by department</h3><canvas id="cDept"></canvas></div>
+  <div class="chart-box"><h3>Alumni by graduation year</h3><canvas id="cYear"></canvas></div>
+  <div class="chart-box"><h3>Employment status</h3><canvas id="cStatus"></canvas></div>
+  <div class="chart-box"><h3>New alumni (last 6 months)</h3><canvas id="cMonth"></canvas></div>
+</section>
+
+<section class="card">
+  <h2>Home page announcements</h2>
+  <p class="muted">Each announcement becomes a slide in the home page slider.</p>
+  <form method="POST" action="/admin/announcements" class="grid2" style="align-items:end">
+    <div><label>Title</label><input name="title" required></div>
+    <div><label>Short text</label><input name="body"></div>
+    <div><button class="btn btn-sm">+ Add announcement</button></div>
+  </form>
+  <div class="table-wrap" style="margin-top:16px;box-shadow:none">
+    <table>
+      <thead><tr><th>Title</th><th>Text</th><th>Date</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% if (!announcements.length) { %><tr><td colspan="4" class="empty">No announcements yet.</td></tr><% } %>
+        <% announcements.forEach(n => { %>
+          <tr><td><strong><%= n.title %></strong></td><td><%= (n.body || '').slice(0, 80) %></td><td><%= fmtDay(n.created_at) %></td>
+            <td><div class="row-actions"><a class="sbtn edit" href="/admin/announcements/<%= n.id %>/edit">Edit</a>
+              <form method="POST" action="/admin/announcements/<%= n.id %>/delete" onsubmit="return confirm('Delete this announcement?')"><button class="sbtn del">Delete</button></form></div></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const charts = <%- JSON.stringify(charts).replace(/</g, '\\u003c') %>;
+  const palette = ['#2563eb', '#14b8a6', '#f59e0b', '#a855f7', '#ec4899', '#22c55e', '#f97316'];
+  window.addEventListener('load', () => {
+    if (!window.Chart) return;
+    const text = getComputedStyle(document.body).color;
+    Chart.defaults.color = text;
+    const make = (id, type, c, label) => new Chart(document.getElementById(id), {
+      type, data: { labels: c.labels, datasets: [{ label, data: c.data, backgroundColor: type === 'line' ? 'rgba(37,99,235,.2)' : palette, borderColor: '#2563eb', fill: true, tension: .35 }] },
+      options: { plugins: { legend: { display: type === 'doughnut' } }, scales: type === 'doughnut' ? {} : { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+    });
+    make('cDept', 'bar', charts.dept, 'Alumni');
+    make('cYear', 'line', charts.year, 'Alumni');
+    make('cStatus', 'doughnut', charts.status, 'Alumni');
+    make('cMonth', 'bar', charts.month, 'New alumni');
+  });
+</script>
+<%- include('partials/footer') %>

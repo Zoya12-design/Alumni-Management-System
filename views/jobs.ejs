@@ -1,0 +1,28 @@
+<%- include('partials/header') %>
+<div class="page-head"><h1>Job Board</h1><a class="btn" href="/jobs/new">+ Post a job</a></div>
+<form class="search-box" method="GET" action="/jobs">
+  <input name="q" value="<%= q %>" placeholder="Search title, company or city...">
+  <select name="type" style="max-width:190px"><option value="">All types</option><% opts.jobTypes.forEach(t => { %><option <%= type === t ? 'selected' : '' %>><%= t %></option><% }) %></select>
+  <button class="btn">Search</button><a class="btn btn-light" href="/jobs">Clear</a>
+</form>
+<% if (!jobs.length) { %><div class="card empty">No jobs found. Be the first to post one!</div><% } %>
+<div class="grid-auto">
+<% jobs.forEach(j => { %>
+  <article class="card job">
+    <span class="pill type" style="width:fit-content"><%= j.job_type %></span>
+    <h3><%= j.title %></h3>
+    <div class="co"><%= j.company %><%= j.location ? ' · ' + j.location : '' %></div>
+    <p><%= (j.description || '').slice(0, 180) %><%= (j.description || '').length > 180 ? '…' : '' %></p>
+    <p>Posted <%= fmtDay(j.created_at) %><%= j.poster_name ? ' by ' + j.poster_name : '' %></p>
+    <div class="actions">
+      <% if (j.apply_link) { %><a class="btn btn-sm" href="<%= j.apply_link %>" target="_blank" rel="noopener">Apply</a>
+      <% } else if (j.poster_email) { %><a class="btn btn-sm" href="mailto:<%= j.poster_email %>?subject=<%= encodeURIComponent('Job: ' + j.title) %>">Contact poster</a><% } %>
+      <% if (canManageJob({ session: { user: currentUser } }, j)) { %>
+        <a class="sbtn edit" href="/jobs/<%= j.id %>/edit">Edit</a>
+        <form method="POST" action="/jobs/<%= j.id %>/delete" onsubmit="return confirm('Delete this job?')"><button class="sbtn del">Delete</button></form>
+      <% } %>
+    </div>
+  </article>
+<% }) %>
+</div>
+<%- include('partials/footer') %>

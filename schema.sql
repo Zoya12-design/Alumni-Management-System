@@ -1,6 +1,6 @@
 -- Alumni Management System schema (import in phpMyAdmin / MySQL)
-CREATE DATABASE IF NOT EXISTS alumni_ams;
-USE alumni_ams;
+CREATE DATABASE IF NOT EXISTS alumni_db;
+USE alumni_db;
 
 -- Lab 9: login accounts (authentication)
 CREATE TABLE IF NOT EXISTS users (
@@ -23,6 +23,8 @@ CREATE TABLE IF NOT EXISTS alumni (
   employment_status VARCHAR(50), company VARCHAR(150), job_title VARCHAR(100),
   skills TEXT, contact_preference VARCHAR(50), linkedin VARCHAR(255), bio TEXT,
   newsletter BOOLEAN DEFAULT FALSE,
+  open_to_mentor BOOLEAN DEFAULT FALSE,   -- mentorship programme
+  featured BOOLEAN DEFAULT FALSE,         -- shown in Success Stories (admin sets)
   profile_image VARCHAR(255), resume VARCHAR(255),
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
@@ -48,5 +50,26 @@ CREATE TABLE IF NOT EXISTS event_rsvps (
   PRIMARY KEY (event_id, user_id),
   FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
   FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+-- Job board (alumni post jobs for other alumni)
+CREATE TABLE IF NOT EXISTS jobs (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  posted_by INT NULL,
+  title VARCHAR(150) NOT NULL,
+  company VARCHAR(150) NOT NULL,
+  location VARCHAR(120),
+  job_type VARCHAR(30) NOT NULL DEFAULT 'Full-time',
+  description TEXT,
+  apply_link VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (posted_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Announcements (home page slider)
+CREATE TABLE IF NOT EXISTS announcements (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(150) NOT NULL,
+  body TEXT,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- (The "sessions" table for express-mysql-session is created automatically.)

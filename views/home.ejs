@@ -1,38 +1,104 @@
 <%- include('partials/header') %>
-<section class="hero">
-  <h1>Welcome<%= currentUser ? ' back, ' + currentUser.name : '' %>!</h1>
-  <p>Manage and grow your alumni network.</p>
-  <% if (!currentUser) { %><a class="btn" href="/signup">Join as Alumni</a> <a class="btn btn-light" href="/login">Login</a><% } %>
+<%
+  // Slides: a welcome slide + the latest announcements written by the admin
+  const slides = [{ tag: 'WELCOME', title: 'Your alumni network, always with you', body: 'Find classmates, discover mentors, post jobs and never miss a reunion.' }];
+  announcements.forEach(n => slides.push({ tag: 'ANNOUNCEMENT', title: n.title, body: (n.body || '').slice(0, 170) }));
+  if (!announcements.length) slides.push({ tag: 'MENTORSHIP', title: 'Give back. Become a mentor.', body: 'Tick "Open to mentor" in your profile and help the next generation of graduates.' });
+%>
+<section class="slider" data-slider>
+  <div class="slides">
+    <% slides.forEach((s, i) => { %>
+      <div class="slide g<%= i % 5 %>">
+        <span class="tag"><%= s.tag %></span>
+        <h1><%= s.title %></h1>
+        <p><%= s.body %></p>
+        <div class="actions">
+          <% if (currentUser) { %>
+            <a class="btn btn-white" href="/alumni">Browse alumni</a><a class="btn btn-ghost" href="/events">See events</a>
+          <% } else { %>
+            <a class="btn btn-white" href="/signup">Join the network</a><a class="btn btn-ghost" href="/login">Login</a>
+          <% } %>
+        </div>
+      </div>
+    <% }) %>
+  </div>
+  <button class="arrow prev" aria-label="Previous">&#10094;</button>
+  <button class="arrow next" aria-label="Next">&#10095;</button>
+  <div class="dots"><% slides.forEach((s, i) => { %><button class="dot" aria-label="Slide <%= i + 1 %>"></button><% }) %></div>
 </section>
 
-<!-- Stat cards (Lab 4: CSS Grid, 4 / 2 / 1 columns) -->
+<!-- Animated stat counters (Grid: 4 / 2 / 1 columns) -->
 <section class="stats">
-  <div class="stat-card"><h3>Total Alumni</h3><p><%= stats.total %></p></div>
-  <div class="stat-card"><h3>Employed</h3><p><%= stats.employed %></p></div>
-  <div class="stat-card"><h3>Upcoming Events</h3><p><%= stats.upcoming %></p></div>
-  <div class="stat-card"><h3>Departments</h3><p><%= stats.departments %></p></div>
+  <div class="stat-card"><h3>Alumni</h3><p data-count="<%= stats.total %>">0</p></div>
+  <div class="stat-card"><h3>Employed</h3><p data-count="<%= stats.employed %>">0</p></div>
+  <div class="stat-card"><h3>Mentors</h3><p data-count="<%= stats.mentors %>">0</p></div>
+  <div class="stat-card"><h3>Open jobs</h3><p data-count="<%= stats.jobs %>">0</p></div>
 </section>
 
-<div class="two-col">
-  <% if (currentUser) { %>
+<div class="section-title"><h2>Everything your network needs</h2></div>
+<section class="grid-3">
+  <a class="card feature" href="/alumni"><div class="ico">🔎</div><h3>Smart directory</h3><p>Search and filter alumni by department, batch, job status or mentors.</p><span class="go">Open directory &rarr;</span></a>
+  <a class="card feature" href="/alumni?mentor=1"><div class="ico">🤝</div><h3>Mentorship</h3><p>Students and graduates request advice from alumni who volunteered to mentor.</p><span class="go">Find a mentor &rarr;</span></a>
+  <a class="card feature" href="/jobs"><div class="ico">💼</div><h3>Job board</h3><p>Alumni post jobs and internships for each other &mdash; apply with one click.</p><span class="go">Browse jobs &rarr;</span></a>
+  <a class="card feature" href="/events"><div class="ico">🎉</div><h3>Events &amp; RSVP</h3><p>Reunions and meetups with RSVP counts and email announcements.</p><span class="go">See events &rarr;</span></a>
+  <a class="card feature" href="/alumni"><div class="ico">📄</div><h3>PDF &amp; CV</h3><p>Download profile PDFs and upload your resume to your profile.</p><span class="go">Open a profile &rarr;</span></a>
+  <a class="card feature" href="/about"><div class="ico">🔒</div><h3>Secure by design</h3><p>Hashed passwords, sessions, roles, and password reset by email.</p><span class="go">How it works &rarr;</span></a>
+</section>
+
+<% if (stories.length) { %>
+<div class="section-title">
+  <h2>Success stories</h2>
+  <div class="story-nav"><button data-scroll="-1" aria-label="Back">&#10094;</button><button data-scroll="1" aria-label="Next">&#10095;</button></div>
+</div>
+<div class="stories">
+  <% stories.forEach(s => { %>
+    <article class="story">
+      <% if (s.profile_image) { %><img class="avatar lg" src="/uploads/<%= s.profile_image %>" alt=""><% } else { %><div class="avatar lg ph"><%= s.full_name[0] %></div><% } %>
+      <h3><%= s.full_name %></h3>
+      <div class="role"><%= s.job_title || 'Alumni' %><%= s.company ? ' · ' + s.company : '' %></div>
+      <div class="muted"><%= s.department || '' %> <%= s.graduation_year ? '· Class of ' + s.graduation_year : '' %></div>
+      <p class="quote"><%= s.bio ? '“' + s.bio.slice(0, 120) + (s.bio.length > 120 ? '…' : '') + '”' : '' %></p>
+      <% if (currentUser) { %><a class="btn btn-sm" href="/alumni/<%= s.id %>">View profile</a><% } %>
+    </article>
+  <% }) %>
+</div>
+<% } %>
+
+<div class="two-col" style="margin-top:34px">
   <section class="card">
-    <h2>Recently Joined</h2>
-    <table>
-      <thead><tr><th>Name</th><th>Batch</th><th>Department</th></tr></thead>
-      <tbody>
-        <% recent.forEach(a => { %>
-          <tr><td><a href="/alumni/<%= a.id %>"><%= a.full_name %></a></td><td><%= a.graduation_year || '-' %></td><td><%= a.department || '-' %></td></tr>
-        <% }) %>
-      </tbody>
-    </table>
-  </section>
-  <% } %>
-  <section class="card">
-    <h2>Upcoming Events</h2>
+    <h2>Upcoming events</h2>
     <% if (!events.length) { %><p class="muted">No upcoming events.</p><% } %>
-    <% events.forEach(e => { %>
-      <div class="event-mini"><strong><%= e.title %></strong><br><span class="muted"><%= fmtDate(e.event_date) %> &middot; <%= e.location || 'TBA' %></span></div>
+    <% events.forEach(e => { %><div class="event-mini"><strong><%= e.title %></strong><br><span class="muted"><%= fmtDate(e.event_date) %> &middot; <%= e.location || 'TBA' %></span></div><% }) %>
+    <% if (currentUser) { %><p><a href="/events">All events &rarr;</a></p><% } %>
+  </section>
+  <section class="card">
+    <h2>Latest jobs</h2>
+    <% if (!jobs.length) { %><p class="muted">No jobs posted yet.</p><% } %>
+    <% jobs.forEach(j => { %><div class="event-mini"><strong><%= j.title %></strong> <span class="pill type"><%= j.job_type %></span><br><span class="muted"><%= j.company %><%= j.location ? ' · ' + j.location : '' %></span></div><% }) %>
+    <% if (currentUser) { %><p><a href="/jobs">All jobs &rarr;</a></p><% } %>
+  </section>
+  <% if (depts.length) { %>
+  <section class="card">
+    <h2>Alumni by department</h2>
+    <% const max = Math.max(...depts.map(d => d.c)); depts.forEach(d => { %>
+      <div class="bar-row"><span><%= d.label %></span><div class="bar"><span style="width:<%= Math.round(d.c / max * 100) %>%"></span></div><strong><%= d.c %></strong></div>
     <% }) %>
   </section>
+  <% } %>
+  <% if (currentUser && recent.length) { %>
+  <section class="card">
+    <h2>Recently joined</h2>
+    <% recent.forEach(a => { %>
+      <div class="list-row">
+        <% if (a.profile_image) { %><img class="avatar" src="/uploads/<%= a.profile_image %>" alt=""><% } else { %><div class="avatar ph"><%= a.full_name[0] %></div><% } %>
+        <div><a href="/alumni/<%= a.id %>"><%= a.full_name %></a><br><span class="muted"><%= a.department || '' %> <%= a.graduation_year ? '· ' + a.graduation_year : '' %></span></div>
+      </div>
+    <% }) %>
+  </section>
+  <% } %>
 </div>
+
+<% if (!currentUser) { %>
+<section class="cta"><h2>Ready to reconnect?</h2><p>Create your free alumni account in under a minute.</p><a class="btn btn-white" href="/signup">Join AlumniConnect</a></section>
+<% } %>
 <%- include('partials/footer') %>

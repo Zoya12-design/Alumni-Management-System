@@ -1,18 +1,18 @@
 <%- include('partials/header') %>
 <section class="form-container">
- <% const isNewMode = typeof isNew !== 'undefined' && isNew; %>
-<h1><%= isNewMode ? 'Add Alumni' : 'Edit Profile' %></h1>
+  <% const isNewMode = typeof isNew !== 'undefined' && isNew; %>
+  <h1><%= isNewMode ? 'Add Alumni' : 'Edit Profile' %></h1>
   <form method="POST" action="<%= isNewMode ? '/alumni/new' : '/alumni/' + a.id + '/edit' %>" enctype="multipart/form-data">
-
     <h2>Personal</h2>
     <div class="grid2">
       <div><label>Full Name *</label><input name="full_name" value="<%= a.full_name %>" required></div>
-<% if (isNewMode) { %>
-  <div><label>Email (login) *</label><input type="email" name="email" required></div>
-  <div><label>Temporary Password * (min 8)</label><input type="password" name="password" minlength="8" required></div>
-<% } else { %>
-  <div><label>Email (login)</label><input value="<%= a.email %>" disabled></div>
-<% } %>      <div><label>Phone</label><input name="phone" value="<%= a.phone || '' %>"></div>
+      <% if (isNewMode) { %>
+        <div><label>Email (login) *</label><input type="email" name="email" required></div>
+        <div><label>Temporary Password * (min 8)</label><input type="password" name="password" minlength="8" required></div>
+      <% } else { %>
+        <div><label>Email (login)</label><input value="<%= a.email %>" disabled></div>
+      <% } %>
+      <div><label>Phone</label><input name="phone" value="<%= a.phone || '' %>"></div>
       <div><label>Date of Birth</label><input type="date" name="dob" value="<%= a.dob ? String(a.dob).slice(0,10) : '' %>"></div>
     </div>
     <label>Gender</label>
@@ -44,8 +44,9 @@
     <h2>Uploads</h2>
     <div class="upload-box"><label>Profile Image</label><input type="file" name="profile_image" accept="image/png,image/jpeg,image/gif"><small>JPG/PNG/GIF, max 2 MB</small></div>
     <div class="upload-box"><label>Resume</label><input type="file" name="resume" accept=".pdf,.doc,.docx"><small>PDF/DOC/DOCX, max 2 MB</small></div>
-    <div class="options"><label><input type="checkbox" name="newsletter" value="1" <%= a.newsletter ? 'checked' : '' %>> Email me about new events (newsletter)</label></div>
+    <div class="options"><label><input type="checkbox" name="newsletter" value="1" <%= a.newsletter ? 'checked' : '' %>> Email me about new events (newsletter)</label><label><input type="checkbox" name="open_to_mentor" value="1" <%= a.open_to_mentor ? 'checked' : '' %>> I am open to mentoring other alumni / students</label></div>
 
-<button class="btn btn-block"><%= isNewMode ? 'Add Alumni' : 'Save Profile' %></button>  </form>
+    <button class="btn btn-block"><%= isNewMode ? 'Add Alumni' : 'Save Profile' %></button>
+  </form>
 </section>
 <%- include('partials/footer') %>

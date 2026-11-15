@@ -1,37 +1,83 @@
 <%- include('partials/header') %>
 <div class="page-head">
   <h1>Alumni Directory</h1>
-  <% if (currentUser.role === 'admin') { %><a class="btn btn-teal" href="/alumni/pdf">Export list (PDF)</a><% } %>
+  <% if (currentUser.role === 'admin') { %><div class="actions"><a class="btn" href="/alumni/new">+ Add Alumni</a><a class="btn btn-teal" href="/alumni/pdf">PDF list</a><a class="btn btn-light" href="/admin/export.csv">CSV</a></div><% } %>
 </div>
-<form class="search-box" method="GET" action="/alumni">
-  <input name="q" value="<%= q %>" placeholder="Search by name, email, department or company...">
-  <button class="btn">Search</button>
-  <a class="btn btn-light" href="/alumni">Clear</a>
+
+<form class="filters" method="GET" action="/alumni">
+  <input type="hidden" name="view" value="<%= view %>">
+  <input name="q" value="<%= q %>" placeholder="Search name, email, company, job or skill...">
+  <select name="department"><option value="">All departments</option><% opts.departments.forEach(v => { %><option <%= filters.department === v ? 'selected' : '' %>><%= v %></option><% }) %></select>
+  <select name="year"><option value="">All batches</option><% opts.years.forEach(v => { %><option value="<%= v %>" <%= String(filters.year) === String(v) ? 'selected' : '' %>><%= v %></option><% }) %></select>
+  <select name="status"><option value="">Any status</option><% opts.statuses.forEach(v => { %><option <%= filters.status === v ? 'selected' : '' %>><%= v %></option><% }) %></select>
+  <label class="check"><input type="checkbox" name="mentor" value="1" <%= filters.mentor ? 'checked' : '' %>> Mentors</label>
+  <div class="actions"><button class="btn">Filter</button><a class="btn btn-light" href="/alumni">Reset</a></div>
 </form>
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Batch</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
-  <tbody>
-    <% if (!alumni.length) { %><tr><td colspan="7" class="empty">No alumni found.</td></tr><% } %>
+
+<div class="result-bar">
+  <span class="muted"><strong><%= total %></strong> alumni found</span>
+  <div class="toggle">
+    <a class="<%= view === 'cards' ? 'on' : '' %>" href="/alumni?<%= qs %>&view=cards">Cards</a>
+    <a class="<%= view === 'table' ? 'on' : '' %>" href="/alumni?<%= qs %>&view=table">Table</a>
+  </div>
+</div>
+
+<% const manage = (a) => currentUser.role === 'admin' || a.user_id === currentUser.id; %>
+
+<% if (!alumni.length) { %><div class="card empty">No alumni match your search.</div>
+<% } else if (view === 'cards') { %>
+  <div class="grid-auto">
     <% alumni.forEach(a => { %>
-      <tr>
-        <td><% if (a.profile_image) { %><img class="avatar" src="/uploads/<%= a.profile_image %>" alt=""><% } else { %><div class="avatar ph"><%= a.full_name[0] %></div><% } %></td>
-        <td><strong><%= a.full_name %></strong></td>
-        <td><%= a.email %></td>
-        <td><%= a.graduation_year || '-' %></td>
-        <td><%= a.department || '-' %></td>
-        <td><%= a.employment_status || '-' %></td>
-        <td class="actions">
+      <article class="person">
+        <% if (a.profile_image) { %><img class="avatar lg" src="/uploads/<%= a.profile_image %>" alt=""><% } else { %><div class="avatar lg ph"><%= a.full_name[0] %></div><% } %>
+        <h3><%= a.full_name %></h3>
+        <div class="role"><%= a.job_title || 'Alumni' %><%= a.company ? ' at ' + a.company : '' %></div>
+        <div class="meta"><%= a.department || '-' %> &middot; <%= a.graduation_year ? 'Class of ' + a.graduation_year : 'Batch -' %></div>
+        <div>
+          <% if (a.open_to_mentor) { %><span class="pill mentor">Open to mentor</span><% } %>
+          <% (a.skills || '').split(',').filter(Boolean).slice(0, 3).forEach(s => { %><span class="chip"><%= s.trim() %></span><% }) %>
+        </div>
+        <div class="actions">
           <a class="sbtn view" href="/alumni/<%= a.id %>">View</a>
-          <% if (currentUser.role === 'admin') { %><div class="actions"><a class="btn" href="/alumni/new">+ Add Alumni</a><a class="btn btn-teal" href="/alumni/pdf">Export list (PDF)</a></div><% } %>         
-           <a class="sbtn pdf" href="/alumni/<%= a.id %>/pdf">PDF</a>
+          <% if (manage(a)) { %><a class="sbtn edit" href="/alumni/<%= a.id %>/edit">Edit</a><% } %>
+          <a class="sbtn pdf" href="/alumni/<%= a.id %>/pdf">PDF</a>
           <% if (currentUser.role === 'admin' && a.user_id !== currentUser.id) { %>
             <form method="POST" action="/alumni/<%= a.id %>/delete" onsubmit="return confirm('Delete this alumni?')"><button class="sbtn del">Delete</button></form>
           <% } %>
-        </td>
-      </tr>
+        </div>
+      </article>
     <% }) %>
-  </tbody>
-</table>
-</div>
+  </div>
+<% } else { %>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Batch</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+    <tbody>
+      <% alumni.forEach(a => { %>
+        <tr>
+          <td><% if (a.profile_image) { %><img class="avatar" src="/uploads/<%= a.profile_image %>" alt=""><% } else { %><div class="avatar ph"><%= a.full_name[0] %></div><% } %></td>
+          <td><strong><%= a.full_name %></strong><% if (a.open_to_mentor) { %> <span class="pill mentor">Mentor</span><% } %></td>
+          <td><%= a.email %></td><td><%= a.graduation_year || '-' %></td><td><%= a.department || '-' %></td><td><%= a.employment_status || '-' %></td>
+          <td><div class="row-actions">
+            <a class="sbtn view" href="/alumni/<%= a.id %>">View</a>
+            <% if (manage(a)) { %><a class="sbtn edit" href="/alumni/<%= a.id %>/edit">Edit</a><% } %>
+            <a class="sbtn pdf" href="/alumni/<%= a.id %>/pdf">PDF</a>
+            <% if (currentUser.role === 'admin' && a.user_id !== currentUser.id) { %>
+              <form method="POST" action="/alumni/<%= a.id %>/delete" onsubmit="return confirm('Delete this alumni?')"><button class="sbtn del">Delete</button></form>
+            <% } %>
+          </div></td>
+        </tr>
+      <% }) %>
+    </tbody>
+  </table>
+  </div>
+<% } %>
+
+<% if (pages > 1) { %>
+<nav class="pagination">
+  <% if (page > 1) { %><a href="/alumni?<%= qs %>&view=<%= view %>&page=<%= page - 1 %>">&laquo; Prev</a><% } %>
+  <% for (let p = 1; p <= pages; p++) { %><% if (p === page) { %><span class="cur"><%= p %></span><% } else { %><a href="/alumni?<%= qs %>&view=<%= view %>&page=<%= p %>"><%= p %></a><% } %><% } %>
+  <% if (page < pages) { %><a href="/alumni?<%= qs %>&view=<%= view %>&page=<%= page + 1 %>">Next &raquo;</a><% } %>
+</nav>
+<% } %>
 <%- include('partials/footer') %>

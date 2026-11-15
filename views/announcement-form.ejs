@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Edit announcement</h1>
+  <form method="POST" action="/admin/announcements/<%= n.id %>/edit">
+    <label>Title</label><input name="title" value="<%= n.title %>" required>
+    <label>Text</label><textarea name="body" rows="4"><%= n.body %></textarea>
+    <button class="btn btn-block">Update</button>
+  </form>
+  <p class="center"><a href="/admin">Back to dashboard</a></p>
+</section>
+<%- include('partials/footer') %>

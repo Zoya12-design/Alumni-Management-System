@@ -1,0 +1,26 @@
+<%- include('partials/header') %>
+<div class="page-head"><h1>How AlumniConnect works</h1></div>
+<section class="two-col">
+  <div class="card">
+    <h2>🔒 Security</h2>
+    <ul>
+      <li>Passwords are hashed with <strong>bcrypt</strong> &mdash; never stored as plain text.</li>
+      <li>Login creates a <strong>session</strong> stored in MySQL; the browser only keeps a random session ID.</li>
+      <li>Two roles: <strong>alumni</strong> (own profile) and <strong>admin</strong> (manage everyone).</li>
+      <li>Forgot password sends a one-hour reset link by <strong>email (SMTP)</strong>.</li>
+      <li>All database queries use parameters, which protects against SQL injection.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h2>✨ What you can do</h2>
+    <ul>
+      <li><a href="/alumni">Search the directory</a> and filter by department, batch or mentors.</li>
+      <li><a href="/alumni?mentor=1">Request mentorship</a> from alumni who volunteered.</li>
+      <li><a href="/jobs">Post and find jobs</a> and internships.</li>
+      <li><a href="/events">RSVP to events</a> and get email announcements.</li>
+      <li>Download any profile as a <strong>PDF</strong> and upload your <strong>resume</strong>.</li>
+    </ul>
+  </div>
+</section>
+<% if (!currentUser) { %><section class="cta"><h2>Ready to join?</h2><a class="btn btn-white" href="/signup">Create your account</a></section><% } %>
+<%- include('partials/footer') %>

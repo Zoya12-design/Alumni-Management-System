@@ -1,0 +1,16 @@
+<%- include('partials/header') %>
+<section class="auth-card" style="max-width:640px">
+  <h1><%= j ? 'Edit job' : 'Post a job' %></h1>
+  <form method="POST" action="<%= j ? '/jobs/' + j.id + '/edit' : '/jobs' %>">
+    <label>Job title *</label><input name="title" value="<%= j ? j.title : '' %>" required>
+    <label>Company *</label><input name="company" value="<%= j ? j.company : '' %>" required>
+    <div class="grid2">
+      <div><label>Location</label><input name="location" value="<%= j ? j.location : '' %>" placeholder="Karachi / Remote"></div>
+      <div><label>Type</label><select name="job_type"><% opts.jobTypes.forEach(t => { %><option <%= j && j.job_type === t ? 'selected' : '' %>><%= t %></option><% }) %></select></div>
+    </div>
+    <label>Apply link (optional, https://...)</label><input type="url" name="apply_link" value="<%= j ? j.apply_link : '' %>" placeholder="https://company.com/careers/123">
+    <label>Description</label><textarea name="description" rows="5"><%= j ? j.description : '' %></textarea>
+    <button class="btn btn-block"><%= j ? 'Update job' : 'Post job' %></button>
+  </form>
+</section>
+<%- include('partials/footer') %>

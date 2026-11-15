@@ -3,28 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title><%= title %> | Alumni Hub</title>
+  <title><%= title %> | AlumniConnect</title>
+  <script>try{var t=localStorage.getItem('theme');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/main.js" defer></script>
 </head>
 <body>
-<!-- Navbar (Lab 2/4: Flexbox, logo left, links right) -->
 <nav class="navbar">
-  <a class="logo" href="/">AlumniConnect</a>
-  <ul class="nav-links">
-    <li><a href="/" class="<%= path === '/' ? 'active' : '' %>">Dashboard</a></li>
+  <a class="logo" href="/">Alumni<span>Connect</span></a>
+  <button class="icon-btn nav-toggle" id="navToggle" aria-label="Menu">☰</button>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="/" class="<%= path === '/' ? 'active' : '' %>">Home</a></li>
     <% if (currentUser) { %>
       <li><a href="/alumni" class="<%= path.startsWith('/alumni') ? 'active' : '' %>">Alumni</a></li>
+      <li><a href="/jobs" class="<%= path.startsWith('/jobs') ? 'active' : '' %>">Jobs</a></li>
       <li><a href="/events" class="<%= path.startsWith('/events') ? 'active' : '' %>">Events</a></li>
+      <% if (currentUser.role === 'admin') { %><li><a href="/admin" class="<%= path.startsWith('/admin') ? 'active' : '' %>">Admin</a></li><% } %>
     <% } %>
     <li><a href="/contact" class="<%= path === '/contact' ? 'active' : '' %>">Contact</a></li>
+    <li><button class="icon-btn" id="themeToggle" type="button" title="Dark / light mode">☾</button></li>
     <% if (currentUser) { %>
-      <li class="nav-user">
-        <%= currentUser.name %><% if (currentUser.role === 'admin') { %> <span class="badge">Admin</span><% } %>
-      </li>
+      <li class="nav-user"><%= currentUser.name %><% if (currentUser.role === 'admin') { %> <span class="badge">Admin</span><% } %></li>
       <li><form method="POST" action="/logout"><button class="link-btn">Logout</button></form></li>
     <% } else { %>
       <li><a href="/login">Login</a></li>
-      <li><a class="btn btn-sm" href="/signup">Sign up</a></li>
+      <li><a class="btn btn-sm" href="/signup">Join now</a></li>
     <% } %>
   </ul>
 </nav>

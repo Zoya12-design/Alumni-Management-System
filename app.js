@@ -9,6 +9,7 @@ const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const { pool, db } = require('./db');
+const { ensureSchema } = require('./migrate');
 const { sendMail } = require('./mailer');
 
 const app = express();
@@ -38,11 +39,13 @@ app.use(
 // Make user + flash message + helpers available in every EJS file
 const fmtDate = (s) =>
   s ? new Date(String(s).replace(' ', 'T')).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '';
+const fmtDay = (s) => (s ? new Date(String(s).replace(' ', 'T')).toLocaleDateString('en-GB', { dateStyle: 'medium' }) : '');
 app.use((req, res, next) => {
   res.locals.currentUser = req.session.user || null;
   res.locals.flash = req.session.flash || null;
   res.locals.title = 'Alumni Hub';
   res.locals.fmtDate = fmtDate;
+  res.locals.fmtDay = fmtDay;
   res.locals.path = req.path;
   delete req.session.flash;
   next();
@@ -102,22 +105,34 @@ const OPTIONS = {
   years: Array.from({ length: 12 }, (_, i) => 2026 - i),
   statuses: ['Student', 'Employed', 'Self Employed', 'Unemployed'],
   skills: ['HTML', 'CSS', 'JavaScript', 'Node.js', 'PHP', 'Python', 'MySQL'],
+  jobTypes: ['Full-time', 'Part-time', 'Internship', 'Contract', 'Remote'],
 };
 
-// ================= Home / dashboard =================
+// ================= Home / landing =================
 app.get('/', async (req, res) => {
   const [[stats]] = await db.query(`SELECT
       (SELECT COUNT(*) FROM alumni) AS total,
       (SELECT COUNT(*) FROM alumni WHERE employment_status IN ('Employed','Self Employed')) AS employed,
+      (SELECT COUNT(*) FROM alumni WHERE open_to_mentor = 1) AS mentors,
       (SELECT COUNT(*) FROM events WHERE event_date >= NOW()) AS upcoming,
+      (SELECT COUNT(*) FROM jobs) AS jobs,
       (SELECT COUNT(DISTINCT department) FROM alumni WHERE department IS NOT NULL AND department <> '') AS departments`);
+  const [announcements] = await db.query('SELECT * FROM announcements ORDER BY id DESC LIMIT 4');
+  const [stories] = await db.query(
+    'SELECT id, full_name, job_title, company, department, graduation_year, bio, profile_image FROM alumni WHERE featured = 1 ORDER BY id DESC LIMIT 8'
+  );
+  const [events] = await db.query('SELECT * FROM events WHERE event_date >= NOW() ORDER BY event_date LIMIT 3');
+  const [jobs] = await db.query('SELECT id, title, company, location, job_type FROM jobs ORDER BY id DESC LIMIT 3');
+  const [depts] = await db.query(
+    "SELECT department AS label, COUNT(*) AS c FROM alumni WHERE department IS NOT NULL AND department <> '' GROUP BY department ORDER BY c DESC LIMIT 5"
+  );
   let recent = [];
   if (req.session.user)
-    [recent] = await db.query('SELECT id, full_name, graduation_year, department FROM alumni ORDER BY id DESC LIMIT 5');
-  const [events] = await db.query('SELECT * FROM events WHERE event_date >= NOW() ORDER BY event_date LIMIT 3');
-  res.render('home', { title: 'Dashboard', stats, recent, events });
+    [recent] = await db.query('SELECT id, full_name, graduation_year, department, profile_image FROM alumni ORDER BY id DESC LIMIT 5');
+  res.render('home', { title: 'Home', stats, announcements, stories, events, jobs, depts, recent });
 });
 
+app.get('/about', (req, res) => res.render('about', { title: 'How it works' }));
 // ================= Signup / Login / Logout (Lab 9) =================
 app.get('/signup', (req, res) => (req.session.user ? res.redirect('/') : res.render('signup', { title: 'Sign up', error: null, form: {} })));
 app.post('/signup', async (req, res) => {
@@ -243,20 +258,42 @@ app.post('/contact', async (req, res) => {
 // ================= EVERYTHING BELOW NEEDS LOGIN =================
 app.use(requireLogin);
 
-// ---------- Alumni: READ (directory + search) (Lab 7) ----------
+// ---------- Alumni: READ (directory with filters, search, pagination) ----------
 app.get('/alumni', async (req, res) => {
   const q = (req.query.q || '').trim();
-  const like = `%${q}%`;
+  const filters = {
+    department: (req.query.department || '').trim(),
+    year: (req.query.year || '').trim(),
+    status: (req.query.status || '').trim(),
+    mentor: req.query.mentor === '1' ? '1' : '',
+  };
+  const view = req.query.view === 'table' ? 'table' : 'cards';
+  const where = [];
+  const params = [];
+  if (q) {
+    where.push('(a.full_name LIKE ? OR u.email LIKE ? OR a.company LIKE ? OR a.job_title LIKE ? OR a.skills LIKE ?)');
+    for (let i = 0; i < 5; i++) params.push(`%${q}%`);
+  }
+  if (filters.department) { where.push('a.department = ?'); params.push(filters.department); }
+  if (filters.year) { where.push('a.graduation_year = ?'); params.push(filters.year); }
+  if (filters.status) { where.push('a.employment_status = ?'); params.push(filters.status); }
+  if (filters.mentor) where.push('a.open_to_mentor = 1');
+  const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
+
+  const perPage = 12;
+  const [[{ total }]] = await db.query(`SELECT COUNT(*) AS total FROM alumni a JOIN users u ON u.id = a.user_id ${whereSql}`, params);
+  const pages = Math.max(1, Math.ceil(total / perPage));
+  const page = Math.min(Math.max(parseInt(req.query.page, 10) || 1, 1), pages);
   const [alumni] = await db.query(
-    `SELECT a.*, u.email FROM alumni a JOIN users u ON u.id = a.user_id
-     WHERE a.full_name LIKE ? OR u.email LIKE ? OR a.department LIKE ? OR a.company LIKE ?
-     ORDER BY a.id DESC`,
-    [like, like, like, like]
+    `SELECT a.*, u.email FROM alumni a JOIN users u ON u.id = a.user_id ${whereSql} ORDER BY a.id DESC LIMIT ? OFFSET ?`,
+    [...params, perPage, (page - 1) * perPage]
   );
-  res.render('directory', { title: 'Alumni Directory', alumni, q });
+  // query string reused by pagination / view-toggle links (keeps the filters)
+  const keep = new URLSearchParams();
+  if (q) keep.set('q', q);
+  Object.entries(filters).forEach(([k, v]) => v && keep.set(k, v));
+  res.render('directory', { title: 'Alumni Directory', alumni, q, filters, view, page, pages, total, qs: keep.toString(), opts: OPTIONS });
 });
-
-
 
 // ---------- Alumni: CREATE (admin adds an alumni directly) ----------
 app.get('/alumni/new', requireAdmin, (req, res) =>
@@ -286,11 +323,11 @@ app.post('/alumni/new', requireAdmin, (req, res, next) =>
         const [u] = await conn.query('INSERT INTO users (email, password_hash) VALUES (?,?)', [email, hash]);
         const [a] = await conn.query(
           `INSERT INTO alumni (user_id, full_name, phone, dob, gender, department, graduation_year, cgpa, degree_program,
-           employment_status, company, job_title, skills, contact_preference, linkedin, bio, newsletter, profile_image, resume)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+           employment_status, company, job_title, skills, contact_preference, linkedin, bio, newsletter, open_to_mentor, profile_image, resume)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
           [u.insertId, name, d.phone || null, d.dob || null, d.gender || null, d.department || null, d.graduation_year || null,
            d.cgpa || null, d.degree_program || null, d.employment_status || null, d.company || null, d.job_title || null,
-           skills, d.contact_preference || null, d.linkedin || null, d.bio || null, d.newsletter ? 1 : 0,
+           skills, d.contact_preference || null, d.linkedin || null, d.bio || null, d.newsletter ? 1 : 0, d.open_to_mentor ? 1 : 0,
            req.files?.profile_image?.[0]?.filename || null, req.files?.resume?.[0]?.filename || null]
         );
         await conn.commit();
@@ -336,10 +373,18 @@ const getAlumni = async (id) => {
 };
 const canEdit = (req, a) => req.session.user.role === 'admin' || a.user_id === req.session.user.id;
 
+// How complete a profile is (0-100) - shown to the owner as a progress bar
+const completeness = (a) => {
+  const fields = ['phone', 'dob', 'gender', 'department', 'graduation_year', 'degree_program', 'employment_status',
+    'company', 'job_title', 'skills', 'linkedin', 'bio', 'profile_image', 'resume'];
+  return Math.round((fields.filter((f) => a[f]).length / fields.length) * 100);
+};
+
 app.get('/alumni/:id', async (req, res) => {
   const a = await getAlumni(req.params.id);
   if (!a) return res.status(404).render('error', { message: 'Alumni not found.' });
-  res.render('profile', { title: a.full_name, a, canEdit: canEdit(req, a) });
+  const mine = a.user_id === req.session.user.id;
+  res.render('profile', { title: a.full_name, a, canEdit: canEdit(req, a), mine, percent: mine ? completeness(a) : null });
 });
 
 // ---------- Alumni: UPDATE ----------
@@ -366,11 +411,12 @@ app.post('/alumni/:id/edit', (req, res, next) =>
 
       await db.query(
         `UPDATE alumni SET full_name=?, phone=?, dob=?, gender=?, department=?, graduation_year=?, cgpa=?, degree_program=?,
-         employment_status=?, company=?, job_title=?, skills=?, contact_preference=?, linkedin=?, bio=?, newsletter=?,
+         employment_status=?, company=?, job_title=?, skills=?, contact_preference=?, linkedin=?, bio=?, newsletter=?, open_to_mentor=?,
          profile_image=?, resume=? WHERE id=?`,
         [d.full_name.trim(), d.phone || null, d.dob || null, d.gender || null, d.department || null, d.graduation_year || null,
          d.cgpa || null, d.degree_program || null, d.employment_status || null, d.company || null, d.job_title || null,
-         skills, d.contact_preference || null, d.linkedin || null, d.bio || null, d.newsletter ? 1 : 0, image, resume, old.id]
+         skills, d.contact_preference || null, d.linkedin || null, d.bio || null, d.newsletter ? 1 : 0, d.open_to_mentor ? 1 : 0,
+         image, resume, old.id]
       );
       if (old.user_id === req.session.user.id) req.session.user.name = d.full_name.trim();
       flash(req, 'success', 'Profile saved.');
@@ -391,6 +437,34 @@ app.post('/alumni/:id/delete', requireAdmin, async (req, res) => {
   res.redirect('/alumni');
 });
 
+// ---------- Success Stories: admin features / un-features an alumni on the home page ----------
+app.post('/alumni/:id/feature', requireAdmin, async (req, res) => {
+  await db.query('UPDATE alumni SET featured = NOT COALESCE(featured, 0) WHERE id=?', [req.params.id]);
+  flash(req, 'success', 'Success Stories updated.');
+  res.redirect(`/alumni/${req.params.id}`);
+});
+
+// ---------- Mentorship: send a request by email to a mentor (SMTP, Lab 10) ----------
+app.post('/alumni/:id/mentor', async (req, res) => {
+  const a = await getAlumni(req.params.id);
+  if (!a || !a.open_to_mentor) return res.status(404).render('error', { message: 'This alumni is not accepting mentorship requests.' });
+  if (a.user_id === req.session.user.id) return res.status(400).render('error', { message: 'You cannot request mentorship from yourself.' });
+  const message = (req.body.message || '').trim();
+  if (message.length < 10) {
+    flash(req, 'error', 'Please write a short message (at least 10 characters).');
+    return res.redirect(`/alumni/${a.id}`);
+  }
+  const me = req.session.user;
+  const ok = await sendMail({
+    to: a.email,
+    replyTo: me.email,
+    subject: `Mentorship request from ${me.name}`,
+    text: `${me.name} (${me.email}) would like you as a mentor on Alumni Hub.\n\n${message}\n\nReply to this email to answer directly.`,
+  });
+  flash(req, ok ? 'success' : 'error', ok ? 'Mentorship request sent by email!' : 'Could not send the email right now (SMTP not configured?).');
+  res.redirect(`/alumni/${a.id}`);
+});
+
 // ---------- Alumni: PDF of one profile ----------
 app.get('/alumni/:id/pdf', async (req, res) => {
   const a = await getAlumni(req.params.id);
@@ -407,13 +481,71 @@ app.get('/alumni/:id/pdf', async (req, res) => {
   let y = 90;
   [['Name', a.full_name], ['Email', a.email], ['Phone', a.phone], ['Department', a.department], ['Graduation Year', a.graduation_year],
    ['CGPA', a.cgpa], ['Degree', a.degree_program], ['Employment', a.employment_status], ['Company', a.company],
-   ['Job Title', a.job_title], ['Skills', a.skills], ['LinkedIn', a.linkedin], ['Bio', a.bio]].forEach(([k, v]) => {
+   ['Job Title', a.job_title], ['Skills', a.skills], ['LinkedIn', a.linkedin], ['Mentor', a.open_to_mentor ? 'Open to mentor' : 'No'], ['Bio', a.bio]].forEach(([k, v]) => {
     doc.fontSize(11).font('Helvetica-Bold').text(`${k}:`, 50, y, { continued: true });
     doc.font('Helvetica').text(` ${v ?? ''}`, { width: 340 });
     y = Math.max(y + 24, doc.y + 6);
     if (y > 740) { doc.addPage(); y = 50; }
   });
   doc.end();
+});
+
+// ================= Job board (CRUD) =================
+const getJob = async (id) => {
+  const [rows] = await db.query(
+    `SELECT j.*, u.email AS poster_email, a.full_name AS poster_name FROM jobs j
+     LEFT JOIN users u ON u.id = j.posted_by LEFT JOIN alumni a ON a.user_id = j.posted_by WHERE j.id=?`, [id]);
+  return rows[0];
+};
+const canManageJob = (req, j) => req.session.user.role === 'admin' || j.posted_by === req.session.user.id;
+const cleanLink = (v) => { v = (v || '').trim(); return /^https?:\/\//i.test(v) ? v : ''; };
+
+app.get('/jobs', async (req, res) => {
+  const q = (req.query.q || '').trim();
+  const type = (req.query.type || '').trim();
+  const where = [];
+  const params = [];
+  if (q) { where.push('(j.title LIKE ? OR j.company LIKE ? OR j.location LIKE ?)'); params.push(`%${q}%`, `%${q}%`, `%${q}%`); }
+  if (type) { where.push('j.job_type = ?'); params.push(type); }
+  const [jobs] = await db.query(
+    `SELECT j.*, u.email AS poster_email, a.full_name AS poster_name FROM jobs j
+     LEFT JOIN users u ON u.id = j.posted_by LEFT JOIN alumni a ON a.user_id = j.posted_by
+     ${where.length ? 'WHERE ' + where.join(' AND ') : ''} ORDER BY j.id DESC`, params);
+  res.render('jobs', { title: 'Job Board', jobs, q, type, opts: OPTIONS, canManageJob });
+});
+app.get('/jobs/new', (req, res) => res.render('job-form', { title: 'Post a job', j: null, opts: OPTIONS }));
+app.post('/jobs', async (req, res) => {
+  const { title = '', company = '', location = '', job_type = 'Full-time', description = '' } = req.body;
+  if (!title.trim() || !company.trim()) return res.status(400).render('error', { message: 'Job title and company are required.' });
+  await db.query('INSERT INTO jobs (posted_by, title, company, location, job_type, description, apply_link) VALUES (?,?,?,?,?,?,?)',
+    [req.session.user.id, title.trim(), company.trim(), location.trim(), job_type, description, cleanLink(req.body.apply_link)]);
+  flash(req, 'success', 'Job posted.');
+  res.redirect('/jobs');
+});
+app.get('/jobs/:id/edit', async (req, res) => {
+  const j = await getJob(req.params.id);
+  if (!j) return res.status(404).render('error', { message: 'Job not found.' });
+  if (!canManageJob(req, j)) return res.status(403).render('error', { message: 'You can only edit your own jobs.' });
+  res.render('job-form', { title: 'Edit job', j, opts: OPTIONS });
+});
+app.post('/jobs/:id/edit', async (req, res) => {
+  const j = await getJob(req.params.id);
+  if (!j) return res.status(404).render('error', { message: 'Job not found.' });
+  if (!canManageJob(req, j)) return res.status(403).render('error', { message: 'You can only edit your own jobs.' });
+  const { title = '', company = '', location = '', job_type = 'Full-time', description = '' } = req.body;
+  if (!title.trim() || !company.trim()) return res.status(400).render('error', { message: 'Job title and company are required.' });
+  await db.query('UPDATE jobs SET title=?, company=?, location=?, job_type=?, description=?, apply_link=? WHERE id=?',
+    [title.trim(), company.trim(), location.trim(), job_type, description, cleanLink(req.body.apply_link), j.id]);
+  flash(req, 'success', 'Job updated.');
+  res.redirect('/jobs');
+});
+app.post('/jobs/:id/delete', async (req, res) => {
+  const j = await getJob(req.params.id);
+  if (!j) return res.status(404).render('error', { message: 'Job not found.' });
+  if (!canManageJob(req, j)) return res.status(403).render('error', { message: 'You can only delete your own jobs.' });
+  await db.query('DELETE FROM jobs WHERE id=?', [j.id]);
+  flash(req, 'success', 'Job deleted.');
+  res.redirect('/jobs');
 });
 
 // ================= Events: CRUD + RSVP =================
@@ -467,6 +599,66 @@ app.post('/events/:id/rsvp', async (req, res) => {
   res.redirect('/events');
 });
 
+// ================= Admin: analytics dashboard + announcements CRUD =================
+app.get('/admin', requireAdmin, async (req, res) => {
+  const [[totals]] = await db.query(`SELECT
+      (SELECT COUNT(*) FROM alumni) AS alumni,
+      (SELECT COUNT(*) FROM alumni WHERE open_to_mentor = 1) AS mentors,
+      (SELECT COUNT(*) FROM alumni WHERE newsletter = 1) AS subscribers,
+      (SELECT COUNT(*) FROM jobs) AS jobs,
+      (SELECT COUNT(*) FROM events) AS events,
+      (SELECT COUNT(*) FROM event_rsvps) AS rsvps`);
+  const [byDept] = await db.query("SELECT COALESCE(NULLIF(department,''),'Unspecified') AS label, COUNT(*) AS c FROM alumni GROUP BY label ORDER BY c DESC");
+  const [byYear] = await db.query('SELECT graduation_year AS label, COUNT(*) AS c FROM alumni WHERE graduation_year IS NOT NULL GROUP BY graduation_year ORDER BY graduation_year');
+  const [byStatus] = await db.query("SELECT COALESCE(NULLIF(employment_status,''),'Unspecified') AS label, COUNT(*) AS c FROM alumni GROUP BY label ORDER BY c DESC");
+  const [byMonth] = await db.query("SELECT DATE_FORMAT(created_at,'%Y-%m') AS label, COUNT(*) AS c FROM alumni WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH) GROUP BY label ORDER BY label");
+  const [announcements] = await db.query('SELECT * FROM announcements ORDER BY id DESC');
+  const chart = (rows) => ({ labels: rows.map((r) => String(r.label)), data: rows.map((r) => r.c) });
+  res.render('admin', {
+    title: 'Admin dashboard', totals, announcements,
+    charts: { dept: chart(byDept), year: chart(byYear), status: chart(byStatus), month: chart(byMonth) },
+  });
+});
+
+// Download all alumni as a CSV file (opens in Excel)
+app.get('/admin/export.csv', requireAdmin, async (req, res) => {
+  const [rows] = await db.query(
+    `SELECT a.id, a.full_name, u.email, a.phone, a.department, a.graduation_year, a.degree_program, a.cgpa,
+            a.employment_status, a.company, a.job_title, a.open_to_mentor, a.created_at
+     FROM alumni a JOIN users u ON u.id = a.user_id ORDER BY a.id`);
+  const cols = Object.keys(rows[0] || { id: '' });
+  const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const csv = [cols.join(','), ...rows.map((r) => cols.map((c) => esc(r[c])).join(','))].join('\r\n');
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', 'attachment; filename="alumni.csv"');
+  res.send('\ufeff' + csv);
+});
+
+app.post('/admin/announcements', requireAdmin, async (req, res) => {
+  const { title = '', body = '' } = req.body;
+  if (!title.trim()) { flash(req, 'error', 'Announcement title is required.'); return res.redirect('/admin'); }
+  await db.query('INSERT INTO announcements (title, body) VALUES (?,?)', [title.trim(), body]);
+  flash(req, 'success', 'Announcement added. It now shows in the home page slider.');
+  res.redirect('/admin');
+});
+app.get('/admin/announcements/:id/edit', requireAdmin, async (req, res) => {
+  const [rows] = await db.query('SELECT * FROM announcements WHERE id=?', [req.params.id]);
+  if (!rows.length) return res.status(404).render('error', { message: 'Announcement not found.' });
+  res.render('announcement-form', { title: 'Edit announcement', n: rows[0] });
+});
+app.post('/admin/announcements/:id/edit', requireAdmin, async (req, res) => {
+  const { title = '', body = '' } = req.body;
+  if (!title.trim()) return res.status(400).render('error', { message: 'Title is required.' });
+  await db.query('UPDATE announcements SET title=?, body=? WHERE id=?', [title.trim(), body, req.params.id]);
+  flash(req, 'success', 'Announcement updated.');
+  res.redirect('/admin');
+});
+app.post('/admin/announcements/:id/delete', requireAdmin, async (req, res) => {
+  await db.query('DELETE FROM announcements WHERE id=?', [req.params.id]);
+  flash(req, 'success', 'Announcement deleted.');
+  res.redirect('/admin');
+});
+
 // ================= Errors =================
 app.use((req, res) => res.status(404).render('error', { message: 'Page not found.' }));
 app.use((err, req, res, next) => {
@@ -474,4 +666,7 @@ app.use((err, req, res, next) => {
   res.status(500).render('error', { message: 'Something went wrong on the server.' });
 });
 
-app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
+// Create/upgrade tables first, then start listening
+ensureSchema()
+  .then(() => app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`)))
+  .catch((e) => { console.error('Database setup failed:', e.code || e.message, e.errors || ''); process.exit(1); });
