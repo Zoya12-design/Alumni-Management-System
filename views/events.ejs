@@ -1,0 +1,24 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Events</h1>
+  <% if (currentUser.role === 'admin') { %><a class="btn" href="/events/new">+ New Event</a><% } %>
+</div>
+<% if (!events.length) { %><p class="muted">No events yet.</p><% } %>
+<div class="event-grid">
+<% events.forEach(e => { %>
+  <article class="card">
+    <h3><%= e.title %></h3>
+    <p class="muted"><%= fmtDate(e.event_date) %> &middot; <%= e.location || 'TBA' %></p>
+    <p><%= e.description %></p>
+    <p><strong><%= e.going %></strong> going</p>
+    <div class="actions">
+      <form method="POST" action="/events/<%= e.id %>/rsvp"><button class="btn btn-sm <%= e.joined ? 'btn-light' : '' %>"><%= e.joined ? 'Cancel RSVP' : "I'm going" %></button></form>
+      <% if (currentUser.role === 'admin') { %>
+        <a class="sbtn edit" href="/events/<%= e.id %>/edit">Edit</a>
+        <form method="POST" action="/events/<%= e.id %>/delete" onsubmit="return confirm('Delete this event?')"><button class="sbtn del">Delete</button></form>
+      <% } %>
+    </div>
+  </article>
+<% }) %>
+</div>
+<%- include('partials/footer') %>

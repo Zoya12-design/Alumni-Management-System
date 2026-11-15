@@ -1,0 +1,23 @@
+{
+  "name": "alumni-management-system",
+  "version": "1.0.0",
+  "description": "Web Engineering project: Alumni Management System (Express + EJS + MySQL)",
+  "main": "app.js",
+  "scripts": {
+    "start": "node app.js",
+    "create-admin": "node scripts/create-admin.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^16.4.5",
+    "ejs": "^3.1.10",
+    "express": "^5.1.0",
+    "express-mysql-session": "^3.0.3",
+    "express-session": "^1.18.1",
+    "multer": "^2.0.2",
+    "mysql2": "^3.14.3",
+    "nodemailer": "^6.9.16",
+    "pdfkit": "^0.17.2"
+  }
+}

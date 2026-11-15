@@ -1,0 +1,12 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Login</h1>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="POST" action="/login">
+    <label>Email</label><input type="email" name="email" value="<%= email %>" required>
+    <label>Password</label><input type="password" name="password" required>
+    <button class="btn btn-block">Login</button>
+  </form>
+  <p class="center muted"><a href="/forgot">Forgot password?</a> &middot; <a href="/signup">Create account</a></p>
+</section>
+<%- include('partials/footer') %>

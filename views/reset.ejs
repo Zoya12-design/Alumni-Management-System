@@ -1,0 +1,11 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Set new password</h1>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="POST">
+    <label>New Password</label><input type="password" name="password" minlength="8" required>
+    <label>Confirm Password</label><input type="password" name="confirm_password" minlength="8" required>
+    <button class="btn btn-block">Update password</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

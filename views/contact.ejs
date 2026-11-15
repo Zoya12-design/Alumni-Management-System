@@ -1,0 +1,14 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Contact us</h1>
+  <p class="muted">Your message is emailed to the alumni office (SMTP).</p>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="POST" action="/contact">
+    <label>Your Name</label><input name="name" value="<%= currentUser ? currentUser.name : '' %>" required>
+    <label>Your Email</label><input type="email" name="email" value="<%= currentUser ? currentUser.email : '' %>" required>
+    <label>Subject</label><input name="subject" required>
+    <label>Message</label><textarea name="message" rows="5" required></textarea>
+    <button class="btn btn-block">Send message</button>
+  </form>
+</section>
+<%- include('partials/footer') %>

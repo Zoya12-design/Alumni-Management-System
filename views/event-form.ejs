@@ -1,0 +1,13 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1><%= e ? 'Edit event' : 'New event' %></h1>
+  <form method="POST" action="<%= e ? '/events/' + e.id + '/edit' : '/events' %>">
+    <label>Title</label><input name="title" value="<%= e ? e.title : '' %>" required>
+    <label>Date & Time</label><input type="datetime-local" name="event_date" value="<%= e ? String(e.event_date).replace(' ', 'T').slice(0,16) : '' %>" required>
+    <label>Location</label><input name="location" value="<%= e ? e.location : '' %>">
+    <label>Description</label><textarea name="description" rows="4"><%= e ? e.description : '' %></textarea>
+    <button class="btn btn-block"><%= e ? 'Update' : 'Create' %></button>
+  </form>
+  <% if (!e) { %><p class="muted center">Newsletter subscribers will be emailed automatically.</p><% } %>
+</section>
+<%- include('partials/footer') %>

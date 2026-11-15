@@ -1,0 +1,37 @@
+<%- include('partials/header') %>
+<div class="page-head">
+  <h1>Alumni Directory</h1>
+  <% if (currentUser.role === 'admin') { %><a class="btn btn-teal" href="/alumni/pdf">Export list (PDF)</a><% } %>
+</div>
+<form class="search-box" method="GET" action="/alumni">
+  <input name="q" value="<%= q %>" placeholder="Search by name, email, department or company...">
+  <button class="btn">Search</button>
+  <a class="btn btn-light" href="/alumni">Clear</a>
+</form>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Photo</th><th>Name</th><th>Email</th><th>Batch</th><th>Department</th><th>Status</th><th>Actions</th></tr></thead>
+  <tbody>
+    <% if (!alumni.length) { %><tr><td colspan="7" class="empty">No alumni found.</td></tr><% } %>
+    <% alumni.forEach(a => { %>
+      <tr>
+        <td><% if (a.profile_image) { %><img class="avatar" src="/uploads/<%= a.profile_image %>" alt=""><% } else { %><div class="avatar ph"><%= a.full_name[0] %></div><% } %></td>
+        <td><strong><%= a.full_name %></strong></td>
+        <td><%= a.email %></td>
+        <td><%= a.graduation_year || '-' %></td>
+        <td><%= a.department || '-' %></td>
+        <td><%= a.employment_status || '-' %></td>
+        <td class="actions">
+          <a class="sbtn view" href="/alumni/<%= a.id %>">View</a>
+          <% if (currentUser.role === 'admin') { %><div class="actions"><a class="btn" href="/alumni/new">+ Add Alumni</a><a class="btn btn-teal" href="/alumni/pdf">Export list (PDF)</a></div><% } %>         
+           <a class="sbtn pdf" href="/alumni/<%= a.id %>/pdf">PDF</a>
+          <% if (currentUser.role === 'admin' && a.user_id !== currentUser.id) { %>
+            <form method="POST" action="/alumni/<%= a.id %>/delete" onsubmit="return confirm('Delete this alumni?')"><button class="sbtn del">Delete</button></form>
+          <% } %>
+        </td>
+      </tr>
+    <% }) %>
+  </tbody>
+</table>
+</div>
+<%- include('partials/footer') %>

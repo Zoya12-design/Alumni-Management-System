@@ -1,0 +1,51 @@
+<%- include('partials/header') %>
+<section class="form-container">
+ <% const isNewMode = typeof isNew !== 'undefined' && isNew; %>
+<h1><%= isNewMode ? 'Add Alumni' : 'Edit Profile' %></h1>
+  <form method="POST" action="<%= isNewMode ? '/alumni/new' : '/alumni/' + a.id + '/edit' %>" enctype="multipart/form-data">
+
+    <h2>Personal</h2>
+    <div class="grid2">
+      <div><label>Full Name *</label><input name="full_name" value="<%= a.full_name %>" required></div>
+<% if (isNewMode) { %>
+  <div><label>Email (login) *</label><input type="email" name="email" required></div>
+  <div><label>Temporary Password * (min 8)</label><input type="password" name="password" minlength="8" required></div>
+<% } else { %>
+  <div><label>Email (login)</label><input value="<%= a.email %>" disabled></div>
+<% } %>      <div><label>Phone</label><input name="phone" value="<%= a.phone || '' %>"></div>
+      <div><label>Date of Birth</label><input type="date" name="dob" value="<%= a.dob ? String(a.dob).slice(0,10) : '' %>"></div>
+    </div>
+    <label>Gender</label>
+    <div class="options"><% ['Male','Female','Other'].forEach(v => { %><label><input type="radio" name="gender" value="<%= v %>" <%= a.gender === v ? 'checked' : '' %>> <%= v %></label><% }) %></div>
+
+    <h2>Academic</h2>
+    <div class="grid2">
+      <div><label>Department</label><select name="department"><option value="">Select</option><% opts.departments.forEach(v => { %><option <%= a.department === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+      <div><label>Graduation Year</label><select name="graduation_year"><option value="">Select</option><% opts.years.forEach(v => { %><option value="<%= v %>" <%= String(a.graduation_year) === String(v) ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+      <div><label>CGPA</label><input type="number" name="cgpa" min="0" max="4" step="0.01" value="<%= a.cgpa || '' %>"></div>
+    </div>
+    <label>Degree Program</label>
+    <div class="options"><% ['BS','MS','PhD'].forEach(v => { %><label><input type="radio" name="degree_program" value="<%= v %>" <%= a.degree_program === v ? 'checked' : '' %>> <%= v %></label><% }) %></div>
+
+    <h2>Professional</h2>
+    <div class="grid2">
+      <div><label>Employment Status</label><select name="employment_status"><option value="">Select</option><% opts.statuses.forEach(v => { %><option <%= a.employment_status === v ? 'selected' : '' %>><%= v %></option><% }) %></select></div>
+      <div><label>Company</label><input name="company" value="<%= a.company || '' %>"></div>
+      <div><label>Job Title</label><input name="job_title" value="<%= a.job_title || '' %>"></div>
+      <div><label>LinkedIn URL</label><input type="url" name="linkedin" value="<%= a.linkedin || '' %>"></div>
+    </div>
+    <label>Skills</label>
+    <% const mine = (a.skills || '').split(',').map(s => s.trim()); %>
+    <div class="options"><% opts.skills.forEach(v => { %><label><input type="checkbox" name="skills" value="<%= v %>" <%= mine.includes(v) ? 'checked' : '' %>> <%= v %></label><% }) %></div>
+    <label>Preferred Contact</label>
+    <select name="contact_preference"><% ['','Email','Phone','WhatsApp'].forEach(v => { %><option value="<%= v %>" <%= a.contact_preference === v ? 'selected' : '' %>><%= v || 'Select' %></option><% }) %></select>
+    <label>Bio</label><textarea name="bio" rows="4"><%= a.bio || '' %></textarea>
+
+    <h2>Uploads</h2>
+    <div class="upload-box"><label>Profile Image</label><input type="file" name="profile_image" accept="image/png,image/jpeg,image/gif"><small>JPG/PNG/GIF, max 2 MB</small></div>
+    <div class="upload-box"><label>Resume</label><input type="file" name="resume" accept=".pdf,.doc,.docx"><small>PDF/DOC/DOCX, max 2 MB</small></div>
+    <div class="options"><label><input type="checkbox" name="newsletter" value="1" <%= a.newsletter ? 'checked' : '' %>> Email me about new events (newsletter)</label></div>
+
+<button class="btn btn-block"><%= isNewMode ? 'Add Alumni' : 'Save Profile' %></button>  </form>
+</section>
+<%- include('partials/footer') %>

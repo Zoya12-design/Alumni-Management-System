@@ -1,0 +1,29 @@
+<%- include('partials/header') %>
+<!-- Profile card (Lab 4 Exercise 5) -->
+<section class="profile-card">
+  <% if (a.profile_image) { %><img class="profile-img" src="/uploads/<%= a.profile_image %>" alt="Profile"><% } else { %><div class="profile-img ph"><%= a.full_name[0] %></div><% } %>
+  <h2><%= a.full_name %></h2>
+  <p class="designation"><%= a.job_title || 'Alumni' %><%= a.company ? ' at ' + a.company : '' %></p>
+  <div class="profile-info">
+    <p><strong>Email:</strong> <%= a.email %></p>
+    <p><strong>Phone:</strong> <%= a.phone || '-' %></p>
+    <p><strong>Department:</strong> <%= a.department || '-' %></p>
+    <p><strong>Batch:</strong> <%= a.graduation_year || '-' %></p>
+    <p><strong>Degree:</strong> <%= a.degree_program || '-' %></p>
+    <p><strong>CGPA:</strong> <%= a.cgpa || '-' %></p>
+    <p><strong>Employment:</strong> <%= a.employment_status || '-' %></p>
+    <p><strong>Skills:</strong> <%= a.skills || '-' %></p>
+    <% if (a.linkedin) { %><p><strong>LinkedIn:</strong> <a href="<%= a.linkedin %>" target="_blank" rel="noopener">Open profile</a></p><% } %>
+    <% if (a.bio) { %><p><strong>Bio:</strong> <%= a.bio %></p><% } %>
+  </div>
+  <div class="profile-actions">
+    <% if (canEdit) { %><a class="btn" href="/alumni/<%= a.id %>/edit">Edit Profile</a><% } %>
+    <a class="btn btn-teal" href="/alumni/<%= a.id %>/pdf">Download PDF</a>
+    <% if (a.resume) { %><a class="btn btn-light" href="/uploads/documents/<%= a.resume %>" target="_blank">Resume</a><% } %>
+    <% if (currentUser.role === 'admin' && a.user_id !== currentUser.id) { %>
+  <form method="POST" action="/alumni/<%= a.id %>/delete" onsubmit="return confirm('Delete this alumni permanently?')"><button class="btn btn-danger">Delete</button></form>
+     <% } %>  
+    <a class="btn btn-light" href="/alumni">Back</a>
+  </div>
+</section>
+<%- include('partials/footer') %>

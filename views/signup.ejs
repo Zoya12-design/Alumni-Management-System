@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Create account</h1>
+  <p class="muted">Register as an alumnus/alumna.</p>
+  <% if (error) { %><div class="alert alert-error"><%= error %></div><% } %>
+  <form method="POST" action="/signup">
+    <label>Full Name</label><input name="full_name" value="<%= form.full_name || '' %>" required>
+    <label>Email</label><input type="email" name="email" value="<%= form.email || '' %>" required>
+    <label>Password</label><input type="password" name="password" minlength="8" required>
+    <label>Confirm Password</label><input type="password" name="confirm_password" minlength="8" required>
+    <button class="btn btn-block">Sign up</button>
+  </form>
+  <p class="center muted">Already have an account? <a href="/login">Login</a></p>
+</section>
+<%- include('partials/footer') %>

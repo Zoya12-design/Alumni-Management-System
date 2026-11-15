@@ -1,0 +1,38 @@
+<%- include('partials/header') %>
+<section class="hero">
+  <h1>Welcome<%= currentUser ? ' back, ' + currentUser.name : '' %>!</h1>
+  <p>Manage and grow your alumni network.</p>
+  <% if (!currentUser) { %><a class="btn" href="/signup">Join as Alumni</a> <a class="btn btn-light" href="/login">Login</a><% } %>
+</section>
+
+<!-- Stat cards (Lab 4: CSS Grid, 4 / 2 / 1 columns) -->
+<section class="stats">
+  <div class="stat-card"><h3>Total Alumni</h3><p><%= stats.total %></p></div>
+  <div class="stat-card"><h3>Employed</h3><p><%= stats.employed %></p></div>
+  <div class="stat-card"><h3>Upcoming Events</h3><p><%= stats.upcoming %></p></div>
+  <div class="stat-card"><h3>Departments</h3><p><%= stats.departments %></p></div>
+</section>
+
+<div class="two-col">
+  <% if (currentUser) { %>
+  <section class="card">
+    <h2>Recently Joined</h2>
+    <table>
+      <thead><tr><th>Name</th><th>Batch</th><th>Department</th></tr></thead>
+      <tbody>
+        <% recent.forEach(a => { %>
+          <tr><td><a href="/alumni/<%= a.id %>"><%= a.full_name %></a></td><td><%= a.graduation_year || '-' %></td><td><%= a.department || '-' %></td></tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </section>
+  <% } %>
+  <section class="card">
+    <h2>Upcoming Events</h2>
+    <% if (!events.length) { %><p class="muted">No upcoming events.</p><% } %>
+    <% events.forEach(e => { %>
+      <div class="event-mini"><strong><%= e.title %></strong><br><span class="muted"><%= fmtDate(e.event_date) %> &middot; <%= e.location || 'TBA' %></span></div>
+    <% }) %>
+  </section>
+</div>
+<%- include('partials/footer') %>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %> | Alumni Hub</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+<!-- Navbar (Lab 2/4: Flexbox, logo left, links right) -->
+<nav class="navbar">
+  <a class="logo" href="/">AlumniConnect</a>
+  <ul class="nav-links">
+    <li><a href="/" class="<%= path === '/' ? 'active' : '' %>">Dashboard</a></li>
+    <% if (currentUser) { %>
+      <li><a href="/alumni" class="<%= path.startsWith('/alumni') ? 'active' : '' %>">Alumni</a></li>
+      <li><a href="/events" class="<%= path.startsWith('/events') ? 'active' : '' %>">Events</a></li>
+    <% } %>
+    <li><a href="/contact" class="<%= path === '/contact' ? 'active' : '' %>">Contact</a></li>
+    <% if (currentUser) { %>
+      <li class="nav-user">
+        <%= currentUser.name %><% if (currentUser.role === 'admin') { %> <span class="badge">Admin</span><% } %>
+      </li>
+      <li><form method="POST" action="/logout"><button class="link-btn">Logout</button></form></li>
+    <% } else { %>
+      <li><a href="/login">Login</a></li>
+      <li><a class="btn btn-sm" href="/signup">Sign up</a></li>
+    <% } %>
+  </ul>
+</nav>
+<main class="container">
+<% if (flash) { %><div class="alert alert-<%= flash.type %>"><%= flash.msg %></div><% } %>

@@ -1,0 +1,15 @@
+<%- include('partials/header') %>
+<section class="auth-card">
+  <h1>Forgot password</h1>
+  <% if (sent) { %>
+    <div class="alert alert-success">If that email is registered, a reset link has been sent. Check your inbox.</div>
+  <% } else { %>
+    <p class="muted">Enter your email and we will send you a reset link.</p>
+    <form method="POST" action="/forgot">
+      <label>Email</label><input type="email" name="email" required>
+      <button class="btn btn-block">Send reset link</button>
+    </form>
+  <% } %>
+  <p class="center muted"><a href="/login">Back to login</a></p>
+</section>
+<%- include('partials/footer') %>

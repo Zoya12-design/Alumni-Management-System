@@ -1,0 +1,52 @@
+-- Alumni Management System schema (import in phpMyAdmin / MySQL)
+CREATE DATABASE IF NOT EXISTS alumni_ams;
+USE alumni_ams;
+
+-- Lab 9: login accounts (authentication)
+CREATE TABLE IF NOT EXISTS users (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  email VARCHAR(190) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL,
+  role ENUM('admin','alumni') NOT NULL DEFAULT 'alumni',
+  reset_token_hash CHAR(64) NULL,          -- Lab 10: forgot-password email
+  reset_expires DATETIME NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Lab 7: alumni profile data (CRUD + uploads). One profile per user.
+CREATE TABLE IF NOT EXISTS alumni (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  user_id INT NOT NULL UNIQUE,
+  full_name VARCHAR(100) NOT NULL,
+  phone VARCHAR(30), dob DATE, gender VARCHAR(20),
+  department VARCHAR(100), graduation_year INT, cgpa DECIMAL(3,2), degree_program VARCHAR(100),
+  employment_status VARCHAR(50), company VARCHAR(150), job_title VARCHAR(100),
+  skills TEXT, contact_preference VARCHAR(50), linkedin VARCHAR(255), bio TEXT,
+  newsletter BOOLEAN DEFAULT FALSE,
+  profile_image VARCHAR(255), resume VARCHAR(255),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+
+-- Events (second CRUD module)
+CREATE TABLE IF NOT EXISTS events (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  title VARCHAR(150) NOT NULL,
+  description TEXT,
+  location VARCHAR(150),
+  event_date DATETIME NOT NULL,
+  created_by INT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE SET NULL
+);
+
+-- Which alumni are attending which event
+CREATE TABLE IF NOT EXISTS event_rsvps (
+  event_id INT NOT NULL,
+  user_id INT NOT NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (event_id, user_id),
+  FOREIGN KEY (event_id) REFERENCES events(id) ON DELETE CASCADE,
+  FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+-- (The "sessions" table for express-mysql-session is created automatically.)
