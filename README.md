@@ -29,9 +29,13 @@ Web Engineering project: ek hi project mein saari labs combine hain, aur ab top 
 3. ```
    npm install
    npm run create-admin
+   npm run seed:demo
    npm start
    ```
 4. http://localhost:3000
+
+### Demo showcase data
+Run `npm run seed:demo` after configuring `.env` and importing/creating the database. It safely adds clearly labelled `[DEMO]` jobs, events and announcements, plus fictional alumni accounts using `@demo.alumni` email addresses. It is disabled when `NODE_ENV=production`. Demo account password: `Demo12345`. To remove only the demo accounts and `[DEMO]` jobs/events/announcements, run `npm run seed:demo -- --remove`.
 
 ## Gmail SMTP
 Google Account > Security > 2-Step Verification > App passwords. `SMTP_PASS` mein wohi 16-character password.
