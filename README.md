@@ -1,48 +1,109 @@
-# AlumniConnect - Alumni Management System (Express + EJS + MySQL)
+# AlumniConnect — Alumni Management System
 
-Web Engineering project: ek hi project mein saari labs combine hain, aur ab top alumni platforms
-(Almabase, Hivebrite, PeopleGrove, 360Alumni) jaisi features bhi.
+A web-based alumni engagement platform built as a Web Engineering project. AlumniConnect helps graduates stay connected with their university community, discover career opportunities, participate in events, and support current students through mentorship.
 
 ## Features
-- **Home:** auto-playing hero slider (admin ki announcements), animated counters, success stories carousel, events, jobs, dark mode
-- **Directory:** search + filters (department, batch, status, mentors), Cards/Table view, pagination
-- **Mentorship:** "Open to mentor" flag + mentorship request email (SMTP)
-- **Job board:** alumni jobs post/edit/delete karte hain, search + type filter
-- **Events:** CRUD + RSVP + newsletter email
-- **Admin dashboard:** Chart.js analytics, CSV export, PDF list, announcements CRUD, "Feature in success stories"
-- **Security:** bcrypt, MySQL sessions, roles (admin/alumni), password reset by email
 
-## Lab mapping
-| Lab | Topic | Kahan |
-|---|---|---|
-| 2 / 4 | CSS (Flexbox, Grid, cards, hover/focus) | `public/css/style.css`, views |
-| 5 / 6 | MySQL + Express + EJS | `schema.sql`, `db.js`, `views/*.ejs` |
-| 7 | CRUD + uploads + PDF | `/alumni`, `/jobs`, `/events`, `/admin/announcements` routes in `app.js` |
-| 8 | Sessions | `express-session` + MySQL store in `app.js` |
-| 9 | Authentication | signup/login/logout, bcrypt, `requireLogin`, `requireAdmin` |
-| 10 | SMTP | `mailer.js`: welcome, reset password, contact, event announcement, mentorship request |
+- **Alumni directory:** Browse, search, and filter alumni by department, graduation year, employment status, and mentorship availability.
+- **Alumni profiles:** Maintain professional details, skills, biography, and career information.
+- **Mentorship:** Alumni can mark themselves as open to mentoring and receive mentorship requests.
+- **Job board:** Create, browse, search, and manage career opportunities.
+- **Events and RSVP:** Publish events, view upcoming activities, and register attendance.
+- **Announcements:** Share university and alumni-community updates.
+- **Admin dashboard:** Manage platform content and view analytics, with CSV/PDF export support.
+- **Authentication and access control:** Login, registration, password hashing, session management, and role-based access for alumni and administrators.
+- **Responsive interface:** EJS-rendered pages with CSS layouts, interactive components, and dark-mode support.
 
-## Run locally
-1. XAMPP mein MySQL start karo, `schema.sql` import karo (naye database par).
-   Purana database hai to bas app chalao: `migrate.js` naye tables/columns khud bana deta hai.
-2. `.env.example` ko `.env` banao aur values bharo.
-3. ```
+## Tech stack
+
+| Area | Technologies |
+|---|---|
+| Backend | Node.js, Express.js |
+| Frontend | EJS, JavaScript, HTML5, CSS3 |
+| Database | MySQL |
+| Authentication | express-session, MySQL session store, bcryptjs |
+| Other tools | Multer, Nodemailer, PDFKit, Chart.js |
+
+## Getting started
+
+### Prerequisites
+
+- Node.js 18 or later
+- MySQL (XAMPP can be used for local development)
+- npm
+
+### Installation
+
+1. Clone the repository and open its project directory.
+2. Install dependencies:
+
+   ```bash
    npm install
+   ```
+
+3. Create a local `.env` file using `.env.example` as a guide. Configure your MySQL connection and application/session settings. Never commit your real `.env` file or credentials.
+4. Start MySQL and create the database. For a new database, import `schema.sql`. The project migration script can create/update the additional application tables and columns.
+5. Create an administrator account:
+
+   ```bash
    npm run create-admin
+   ```
+
+6. (Optional) Add sample showcase records:
+
+   ```bash
    npm run seed:demo
+   ```
+
+7. Start the application:
+
+   ```bash
    npm start
    ```
-4. http://localhost:3000
 
-### Demo showcase data
-Run `npm run seed:demo` after configuring `.env` and importing/creating the database. It safely adds clearly labelled `[DEMO]` jobs, events and announcements, plus fictional alumni accounts using `@demo.alumni` email addresses. It is disabled when `NODE_ENV=production`. Demo account password: `Demo12345`. To remove only the demo accounts and `[DEMO]` jobs/events/announcements, run `npm run seed:demo -- --remove`.
+8. Open [http://localhost:3000](http://localhost:3000).
 
-## Gmail SMTP
-Google Account > Security > 2-Step Verification > App passwords. `SMTP_PASS` mein wohi 16-character password.
-SMTP set na ho to app crash nahi hoti, console mein "[mail skipped]" likhti hai.
+## Demo data
 
-## Deploy (Render / Railway + cloud MySQL)
-1. GitHub par push karo (`.env` kabhi push mat karo).
-2. Cloud MySQL banao, `schema.sql` chalao.
-3. Environment variables: `NODE_ENV=production`, `APP_URL`, `SESSION_SECRET`, `DB_*`, `SMTP_*`, `ADMIN_EMAIL`.
-4. Build `npm install`, start `npm start`, phir ek baar `npm run create-admin`.
+The demo seeder creates fictional alumni accounts and clearly labelled `[DEMO]` sample jobs, events, and announcements. It is intended for local presentations and development—not production use—and refuses to run when `NODE_ENV=production`.
+
+- Demo account password: `Demo12345`
+- Demo account email addresses end with: `@demo.alumni`
+- Run the seeder again safely to add any missing demo records.
+- To remove only the demo accounts and records labelled `[DEMO]`:
+
+  ```bash
+  npm run seed:demo -- --remove
+  ```
+
+Do not use the shared demo password for real accounts.
+
+## Environment configuration
+
+Configure the values required by your local setup in `.env`, including database connection details, session secret, application URL, and optional SMTP settings. Keep secrets private and out of version control. Email-related features require valid SMTP configuration.
+
+## Project structure
+
+```text
+.
+├── app.js
+├── db.js
+├── migrate.js
+├── schema.sql
+├── scripts/
+│   ├── create-admin.js
+│   └── seed-demo.js
+├── public/
+│   └── css/
+└── views/
+    └── *.ejs
+```
+
+## Deployment notes
+
+For deployment, use a managed Node.js host and a cloud MySQL database. Set production environment variables in the hosting provider's secret/environment settings, run the required database schema/migrations, and create the administrator account securely. Do not run the demo seeder in production.
+
+## Project
+
+**Repository:** [Zoya12-design/Alumni-Management-System](https://github.com/Zoya12-design/Alumni-Management-System)
+
