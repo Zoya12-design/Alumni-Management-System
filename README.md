@@ -1,44 +1,147 @@
-# AlumniConnect - Alumni Management System (Express + EJS + MySQL)
+# AlumniConnect
 
-Web Engineering project: ek hi project mein saari labs combine hain, aur ab top alumni platforms
-(Almabase, Hivebrite, PeopleGrove, 360Alumni) jaisi features bhi.
+A full-stack alumni networking and management platform built with **Node.js, Express 5, EJS, and MySQL**. It brings alumni profiles, career opportunities, events, mentorship, and administration into one place.
 
-## Features
-- **Home:** auto-playing hero slider (admin ki announcements), animated counters, success stories carousel, events, jobs, dark mode
-- **Directory:** search + filters (department, batch, status, mentors), Cards/Table view, pagination
-- **Mentorship:** "Open to mentor" flag + mentorship request email (SMTP)
-- **Job board:** alumni jobs post/edit/delete karte hain, search + type filter
-- **Events:** CRUD + RSVP + newsletter email
-- **Admin dashboard:** Chart.js analytics, CSV export, PDF list, announcements CRUD, "Feature in success stories"
-- **Security:** bcrypt, MySQL sessions, roles (admin/alumni), password reset by email
+## Core features
 
-## Lab mapping
-| Lab | Topic | Kahan |
-|---|---|---|
-| 2 / 4 | CSS (Flexbox, Grid, cards, hover/focus) | `public/css/style.css`, views |
-| 5 / 6 | MySQL + Express + EJS | `schema.sql`, `db.js`, `views/*.ejs` |
-| 7 | CRUD + uploads + PDF | `/alumni`, `/jobs`, `/events`, `/admin/announcements` routes in `app.js` |
-| 8 | Sessions | `express-session` + MySQL store in `app.js` |
-| 9 | Authentication | signup/login/logout, bcrypt, `requireLogin`, `requireAdmin` |
-| 10 | SMTP | `mailer.js`: welcome, reset password, contact, event announcement, mentorship request |
+- **Alumni directory** — searchable profiles with department, graduation-year, employment, and mentorship filters; card/table views and pagination.
+- **Profiles** — alumni can manage professional details, skills, biography, profile photo, and resume.
+- **Mentorship** — alumni can mark themselves open to mentoring and receive mentorship requests by email.
+- **Job board** — create, edit, delete, search, and filter alumni-posted opportunities.
+- **Events** — event management, RSVP, and email announcements.
+- **Announcements and stories** — admin-managed announcements and featured alumni success stories.
+- **Admin dashboard** — platform analytics, CSV export, PDF reports, and administrative CRUD tools.
+- **Authentication** — bcrypt password hashing, role-based access (admin/alumni), MySQL-backed sessions, and email password reset.
+- **Responsive interface** — EJS views, custom CSS, interactive JavaScript, and dark mode.
+
+## Tech stack
+
+| Layer | Technologies |
+| --- | --- |
+| Server | Node.js, Express 5 |
+| Views | EJS, HTML, CSS, JavaScript |
+| Database | MySQL / MariaDB, mysql2 |
+| Authentication | express-session, express-mysql-session, bcryptjs |
+| Email | Nodemailer (Gmail SMTP supported) |
+| Uploads and reports | Multer, PDFKit |
+| Analytics | Chart.js |
+
+## Project structure
+
+```text
+.
+├── app.js                 # Express routes, authentication, sessions
+├── db.js                  # MySQL connection pool
+├── migrate.js             # Schema updates for existing databases
+├── schema.sql             # Initial database schema
+├── mailer.js              # Email delivery
+├── scripts/
+│   ├── create-admin.js    # Create or promote an admin account
+│   └── seed-demo.js       # Add/remove presentation data
+├── public/
+│   ├── css/style.css
+│   ├── js/main.js
+│   └── uploads/
+├── views/                 # EJS pages and shared partials
+├── docs/                  # Project planning and roadmap
+├── .env.example
+└── package.json
+```
 
 ## Run locally
-1. XAMPP mein MySQL start karo, `schema.sql` import karo (naye database par).
-   Purana database hai to bas app chalao: `migrate.js` naye tables/columns khud bana deta hai.
-2. `.env.example` ko `.env` banao aur values bharo.
-3. ```
-   npm install
-   npm run create-admin
-   npm start
-   ```
-4. http://localhost:3000
 
-## Gmail SMTP
-Google Account > Security > 2-Step Verification > App passwords. `SMTP_PASS` mein wohi 16-character password.
-SMTP set na ho to app crash nahi hoti, console mein "[mail skipped]" likhti hai.
+### 1. Requirements
 
-## Deploy (Render / Railway + cloud MySQL)
-1. GitHub par push karo (`.env` kabhi push mat karo).
-2. Cloud MySQL banao, `schema.sql` chalao.
-3. Environment variables: `NODE_ENV=production`, `APP_URL`, `SESSION_SECRET`, `DB_*`, `SMTP_*`, `ADMIN_EMAIL`.
-4. Build `npm install`, start `npm start`, phir ek baar `npm run create-admin`.
+- Node.js 18 or later
+- MySQL or MariaDB (XAMPP is suitable)
+- npm
+
+### 2. Create the database
+
+Start MySQL in XAMPP, then create a database named `alumni_ams` in phpMyAdmin. Import `schema.sql` into it.
+
+### 3. Configure environment variables
+
+Copy `.env.example` to `.env` and update the database settings:
+
+```env
+PORT=3000
+NODE_ENV=development
+APP_URL=http://localhost:3000
+SESSION_SECRET=replace-with-a-long-random-secret
+
+DB_HOST=localhost
+DB_PORT=3306
+DB_USER=root
+DB_PASSWORD=
+DB_NAME=alumni_ams
+DB_SSL=false
+```
+
+Set `ADMIN_EMAIL`, `ADMIN_NAME`, and a strong `ADMIN_PASSWORD` for the initial administrator. Configure `SMTP_*` values only if you want email features enabled.
+
+### 4. Install and start
+
+```bash
+npm install
+npm run create-admin
+npm start
+``
+
+Open [http://localhost:3000](http://localhost:3000).
+
+For an existing database, the application runs the migration helper during startup to add supported schema changes.
+
+## Demo data
+
+To populate the platform with sample alumni, jobs, events, and announcements:
+
+```bash
+npm run seed:demo
+```
+
+The demo alumni accounts use the password `Demo12345`. Their email addresses follow the pattern `firstname.lastname@demo.alumni` (for example, `ayesha.khan@demo.alumni`).
+
+To remove the demo records:
+
+```bash
+npm run seed:demo:remove
+```
+
+Only use these predictable demo credentials in a local/demo environment. Never use them for real accounts or production.
+
+## Email configuration
+
+For Gmail, enable 2-Step Verification and create a Google App Password. Put the generated password in `SMTP_PASS`; do not use your normal Gmail password. If SMTP is not configured, email delivery is skipped and the app logs a message rather than requiring email to run locally.
+
+## Deployment notes
+
+1. Provision a managed MySQL database and import `schema.sql`.
+2. Configure the environment variables from `.env.example` in the hosting provider.
+3. Use `npm install` as the install command and `npm start` as the start command.
+4. Set `NODE_ENV=production`, a strong `SESSION_SECRET`, the production `APP_URL`, and the correct `DB_*` values.
+5. Run `npm run create-admin` once after the database is ready.
+
+The application writes uploaded files to `public/uploads`. Use a host with persistent file storage or move uploads to object storage before deploying to an ephemeral/serverless environment. Keep `.env`, credentials, and real user data out of Git.
+
+## Academic lab coverage
+
+| Lab | Topic | Main implementation |
+| --- | --- | --- |
+| 2 / 4 | CSS, Flexbox, Grid, responsive cards | `public/css/style.css`, EJS views |
+| 5 / 6 | MySQL, Express, EJS | `schema.sql`, `db.js`, `views/` |
+| 7 | CRUD, file uploads, PDF | `app.js`, `public/uploads/` |
+| 8 | Sessions | `express-session`, MySQL session store |
+| 9 | Authentication and authorization | bcrypt, login middleware, role checks |
+| 10 | SMTP | `mailer.js` and email workflows |
+
+## Security reminders
+
+- Never commit `.env` or real credentials.
+- Use a long, unique `SESSION_SECRET` in production.
+- Set a strong administrator password and disable demo accounts in production.
+- Use HTTPS in production and restrict database access to trusted hosts.
+
+---
+
+Built as a Web Engineering project to strengthen alumni connections and career networking.
