@@ -4,13 +4,14 @@ A full-stack alumni networking and management platform built with **Node.js, Exp
 
 ## Core features
 
-- **Alumni directory** — searchable profiles with department, graduation-year, employment, and mentorship filters; card/table views and pagination.
+- **Alumni directory** — searchable profiles with department, graduation-year, employment, mentorship, company, and skill filters; card/table views and pagination.
 - **Profiles** — alumni can manage professional details, skills, biography, profile photo, and resume.
-- **Mentorship** — alumni can mark themselves open to mentoring and receive mentorship requests by email.
+- **AI mentorship matching** — recommend real, opted-in alumni mentors from a student's career goals, skills, and preferred industry; validate AI recommendations against database records and provide a transparent skills-based fallback.
+- **Mentorship workflow** — persist requests in MySQL, prevent duplicate pending requests to the same mentor, and let mentors accept, decline, or complete requests from their inbox.
 - **Job board** — create, edit, delete, search, and filter alumni-posted opportunities.
 - **Events** — event management, RSVP, and email announcements.
 - **Announcements and stories** — admin-managed announcements and featured alumni success stories.
-- **Admin dashboard** — platform analytics, CSV export, PDF reports, and administrative CRUD tools.
+- **Admin dashboard** — platform analytics, department/year/employment charts, mentorship-request totals and status chart, CSV export, PDF reports, and administrative CRUD tools.
 - **Authentication** — bcrypt password hashing, role-based access (admin/alumni), MySQL-backed sessions, and email password reset.
 - **Responsive interface** — EJS views, custom CSS, interactive JavaScript, and dark mode.
 
@@ -33,6 +34,7 @@ A full-stack alumni networking and management platform built with **Node.js, Exp
 ├── app.js                 # Express routes, authentication, sessions
 ├── db.js                  # MySQL connection pool
 ├── migrate.js             # Schema updates for existing databases
+├── mentorship-matcher.js  # LLM-backed mentor ranking + safe fallback
 ├── schema.sql             # Initial database schema
 ├── mailer.js              # Email delivery
 ├── scripts/
@@ -42,7 +44,7 @@ A full-stack alumni networking and management platform built with **Node.js, Exp
 │   ├── css/style.css
 │   ├── js/main.js
 │   └── uploads/
-├── views/                 # EJS pages and shared partials
+├── views/                 # EJS pages and shared partials (including mentorship inbox)
 ├── docs/                  # Project planning and roadmap
 ├── .env.example
 └── package.json
@@ -76,9 +78,14 @@ DB_USER=root
 DB_PASSWORD=
 DB_NAME=alumni_ams
 DB_SSL=false
+
+# Optional AI mentorship matching (OpenAI-compatible API; OpenRouter default)
+LLM_BASE_URL=https://openrouter.ai/api/v1
+LLM_API_KEY=your-provider-api-key
+LLM_MODEL=your-provider-model-id
 ```
 
-Set `ADMIN_EMAIL`, `ADMIN_NAME`, and a strong `ADMIN_PASSWORD` for the initial administrator. Configure `SMTP_*` values only if you want email features enabled.
+Set `ADMIN_EMAIL`, `ADMIN_NAME`, and a strong `ADMIN_PASSWORD` for the initial administrator. Configure `SMTP_*` values only if you want email features enabled. To enable LLM mentorship matching, set `LLM_API_KEY` and `LLM_MODEL` for an OpenAI-compatible provider (OpenRouter is the default base URL). Without these values, the page uses a transparent skills-based fallback. Never commit your real API key.
 
 ### 4. Install and start
 
@@ -109,6 +116,12 @@ npm run seed:demo:remove
 ```
 
 Only use these predictable demo credentials in a local/demo environment. Never use them for real accounts or production.
+
+## AI mentorship matching
+
+Students can submit a career goal, skills they want to develop, and a preferred industry. The server retrieves only alumni who opted into mentoring and asks the configured LLM to rank those real records. Returned IDs are validated against the candidate list, so the model cannot create fictional mentors. The LLM receives professional profile fields only; email addresses and phone numbers are not included. If the provider is unconfigured or unavailable, the app clearly labels and uses a skills-based fallback.
+
+Mentorship requests are stored in `mentorship_requests`. Mentors can review incoming requests at `/mentorship/requests` and accept, decline, or mark accepted requests as completed.
 
 ## Email configuration
 
