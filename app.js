@@ -11,6 +11,7 @@ const fs = require('fs');
 const { pool, db } = require('./db');
 const { ensureSchema } = require('./migrate');
 const { sendMail } = require('./mailer');
+const { getMentorRecommendations } = require('./mentorship-matcher');
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -258,6 +259,52 @@ app.post('/contact', async (req, res) => {
 // ================= EVERYTHING BELOW NEEDS LOGIN =================
 app.use(requireLogin);
 
+// ---------- Mentorship discovery: AI recommendations grounded in real alumni records ----------
+app.get('/mentorship', (req, res) => {
+  res.render('mentorship', {
+    title: 'Find a mentor', recommendations: [], form: {},
+    warning: null, mode: null, searched: false
+  });
+});
+
+app.post('/mentorship/recommendations', async (req, res) => {
+  const form = {
+    career_goal: String(req.body.career_goal || '').trim().slice(0, 700),
+    skills: String(req.body.skills || '').trim().slice(0, 500),
+    industry: String(req.body.industry || '').trim().slice(0, 150)
+  };
+  if (form.career_goal.length < 10) {
+    return res.status(400).render('mentorship', {
+      title: 'Find a mentor', recommendations: [], form,
+      warning: 'Please describe your career goal in at least 10 characters.',
+      mode: null, searched: false
+    });
+  }
+
+  const [candidates] = await db.query(
+    `SELECT a.id AS alumni_id, a.user_id, a.full_name, a.department, a.graduation_year,
+            a.employment_status, a.company, a.job_title, a.skills, a.bio, a.profile_image,
+            a.open_to_mentor
+     FROM alumni a
+     WHERE a.open_to_mentor = 1 AND a.user_id <> ?
+     ORDER BY a.id DESC LIMIT 100`,
+    [req.session.user.id]
+  );
+
+  const result = await getMentorRecommendations({
+    goal: form.career_goal, skills: form.skills, industry: form.industry, candidates
+  });
+  const byId = new Map(candidates.map((mentor) => [Number(mentor.alumni_id), mentor]));
+  const recommendations = result.recommendations
+    .map((match) => ({ ...byId.get(Number(match.mentor_id)), score: match.score, reason: match.reason }))
+    .filter((mentor) => mentor.alumni_id);
+
+  res.render('mentorship', {
+    title: 'Find a mentor', recommendations, form,
+    warning: result.warning || null, mode: result.mode, searched: true
+  });
+});
+
 // ---------- Alumni: READ (directory with filters, search, pagination) ----------
 app.get('/alumni', async (req, res) => {
   const q = (req.query.q || '').trim();
@@ -266,6 +313,8 @@ app.get('/alumni', async (req, res) => {
     year: (req.query.year || '').trim(),
     status: (req.query.status || '').trim(),
     mentor: req.query.mentor === '1' ? '1' : '',
+    company: (req.query.company || '').trim(),
+    skill: (req.query.skill || '').trim(),
   };
   const view = req.query.view === 'table' ? 'table' : 'cards';
   const where = [];
@@ -278,6 +327,8 @@ app.get('/alumni', async (req, res) => {
   if (filters.year) { where.push('a.graduation_year = ?'); params.push(filters.year); }
   if (filters.status) { where.push('a.employment_status = ?'); params.push(filters.status); }
   if (filters.mentor) where.push('a.open_to_mentor = 1');
+  if (filters.company) { where.push('a.company LIKE ?'); params.push('%' + filters.company + '%'); }
+  if (filters.skill) { where.push('a.skills LIKE ?'); params.push('%' + filters.skill + '%'); }
   const whereSql = where.length ? `WHERE ${where.join(' AND ')}` : '';
 
   const perPage = 12;
@@ -455,13 +506,25 @@ app.post('/alumni/:id/mentor', async (req, res) => {
     return res.redirect(`/alumni/${a.id}`);
   }
   const me = req.session.user;
+  const [existingRequest] = await db.query(
+    "SELECT id FROM mentorship_requests WHERE requester_user_id=? AND mentor_user_id=? AND status='pending' LIMIT 1",
+    [me.id, a.user_id]
+  );
+  if (existingRequest.length) {
+    flash(req, 'error', 'You already have a pending mentorship request with this alumnus.');
+    return res.redirect(`/alumni/${a.id}`);
+  }
+  await db.query(
+    'INSERT INTO mentorship_requests (requester_user_id, mentor_user_id, mentor_alumni_id, message) VALUES (?,?,?,?)',
+    [me.id, a.user_id, a.id, message]
+  );
   const ok = await sendMail({
     to: a.email,
     replyTo: me.email,
     subject: `Mentorship request from ${me.name}`,
     text: `${me.name} (${me.email}) would like you as a mentor on Alumni Hub.\n\n${message}\n\nReply to this email to answer directly.`,
   });
-  flash(req, ok ? 'success' : 'error', ok ? 'Mentorship request sent by email!' : 'Could not send the email right now (SMTP not configured?).');
+  flash(req, 'success', ok ? 'Mentorship request saved and email notification sent!' : 'Mentorship request saved. Email notification could not be sent because SMTP is unavailable.');
   res.redirect(`/alumni/${a.id}`);
 });
 
@@ -607,16 +670,19 @@ app.get('/admin', requireAdmin, async (req, res) => {
       (SELECT COUNT(*) FROM alumni WHERE newsletter = 1) AS subscribers,
       (SELECT COUNT(*) FROM jobs) AS jobs,
       (SELECT COUNT(*) FROM events) AS events,
-      (SELECT COUNT(*) FROM event_rsvps) AS rsvps`);
+      (SELECT COUNT(*) FROM event_rsvps) AS rsvps,
+      (SELECT COUNT(*) FROM mentorship_requests) AS mentorship_requests,
+      (SELECT COUNT(*) FROM mentorship_requests WHERE status='pending') AS pending_mentorships`);
   const [byDept] = await db.query("SELECT COALESCE(NULLIF(department,''),'Unspecified') AS label, COUNT(*) AS c FROM alumni GROUP BY label ORDER BY c DESC");
   const [byYear] = await db.query('SELECT graduation_year AS label, COUNT(*) AS c FROM alumni WHERE graduation_year IS NOT NULL GROUP BY graduation_year ORDER BY graduation_year');
   const [byStatus] = await db.query("SELECT COALESCE(NULLIF(employment_status,''),'Unspecified') AS label, COUNT(*) AS c FROM alumni GROUP BY label ORDER BY c DESC");
   const [byMonth] = await db.query("SELECT DATE_FORMAT(created_at,'%Y-%m') AS label, COUNT(*) AS c FROM alumni WHERE created_at >= DATE_SUB(NOW(), INTERVAL 6 MONTH) GROUP BY label ORDER BY label");
+  const [byMentorship] = await db.query("SELECT status AS label, COUNT(*) AS c FROM mentorship_requests GROUP BY status ORDER BY status");
   const [announcements] = await db.query('SELECT * FROM announcements ORDER BY id DESC');
   const chart = (rows) => ({ labels: rows.map((r) => String(r.label)), data: rows.map((r) => r.c) });
   res.render('admin', {
     title: 'Admin dashboard', totals, announcements,
-    charts: { dept: chart(byDept), year: chart(byYear), status: chart(byStatus), month: chart(byMonth) },
+    charts: { dept: chart(byDept), year: chart(byYear), status: chart(byStatus), month: chart(byMonth), mentorship: chart(byMentorship) },
   });
 });
 
