@@ -10,6 +10,8 @@
   <select name="department"><option value="">All departments</option><% opts.departments.forEach(v => { %><option <%= filters.department === v ? 'selected' : '' %>><%= v %></option><% }) %></select>
   <select name="year"><option value="">All batches</option><% opts.years.forEach(v => { %><option value="<%= v %>" <%= String(filters.year) === String(v) ? 'selected' : '' %>><%= v %></option><% }) %></select>
   <select name="status"><option value="">Any status</option><% opts.statuses.forEach(v => { %><option <%= filters.status === v ? 'selected' : '' %>><%= v %></option><% }) %></select>
+  <input name="company" value="<%= filters.company %>" placeholder="Company">
+  <input name="skill" value="<%= filters.skill %>" placeholder="Skill">
   <label class="check"><input type="checkbox" name="mentor" value="1" <%= filters.mentor ? 'checked' : '' %>> Mentors</label>
   <div class="actions"><button class="btn">Filter</button><a class="btn btn-light" href="/alumni">Reset</a></div>
 </form>
