@@ -1,0 +1,58 @@
+<%- include('partials/header') %>
+<section class="page-head">
+  <div>
+    <p class="eyebrow">CAREER COMMUNITY</p>
+    <h1>Find your mentor</h1>
+    <p class="muted">Get matched with alumni who have volunteered to guide the next step in your career.</p>
+  </div>
+</section>
+
+<section class="card" style="max-width:900px;margin:0 auto 24px">
+  <form method="POST" action="/mentorship/recommendations" class="grid2">
+    <div style="grid-column:1/-1">
+      <label for="career_goal">What are your career goals?</label>
+      <textarea id="career_goal" name="career_goal" rows="3" maxlength="700" required placeholder="Example: I want to become a backend developer and prepare for software engineering interviews."><%= form.career_goal || '' %></textarea>
+    </div>
+    <div>
+      <label for="skills">Skills you want to develop</label>
+      <input id="skills" name="skills" maxlength="500" value="<%= form.skills || '' %>" placeholder="Node.js, SQL, system design">
+    </div>
+    <div>
+      <label for="industry">Preferred industry</label>
+      <input id="industry" name="industry" maxlength="150" value="<%= form.industry || '' %>" placeholder="Software, fintech, healthcare...">
+    </div>
+    <div><button class="btn" type="submit">Find my mentors</button></div>
+  </form>
+</section>
+
+<% if (warning) { %><div class="alert alert-error" role="status"><%= warning %></div><% } %>
+<% if (mode === 'ai') { %><p class="muted" role="status">Recommendations generated with AI and checked against real alumni records.</p><% } %>
+
+<% if (searched && !recommendations.length) { %>
+  <div class="card empty">No alumni have opted into mentorship yet. Please try again later.</div>
+<% } %>
+
+<% if (recommendations.length) { %>
+  <div class="section-title"><h2>Recommended mentors</h2><span class="muted"><%= recommendations.length %> matches</span></div>
+  <div class="grid-auto">
+    <% recommendations.forEach((mentor) => { %>
+      <article class="person">
+        <% if (mentor.profile_image) { %><img class="avatar lg" src="/uploads/<%= mentor.profile_image %>" alt=""><% } else { %><div class="avatar lg ph"><%= mentor.full_name[0] %></div><% } %>
+        <h3><%= mentor.full_name %></h3>
+        <div class="role"><%= mentor.job_title || 'Alumni mentor' %><%= mentor.company ? ' at ' + mentor.company : '' %></div>
+        <div class="meta"><%= mentor.department || 'Department not specified' %><%= mentor.graduation_year ? ' · Class of ' + mentor.graduation_year : '' %></div>
+        <p><span class="pill mentor"><%= mentor.score %>% match</span></p>
+        <p class="muted"><%= mentor.reason %></p>
+        <% if (mentor.skills) { %><div><% mentor.skills.split(',').filter(Boolean).slice(0,4).forEach((skill) => { %><span class="chip"><%= skill.trim() %></span><% }) %></div><% } %>
+        <div class="actions">
+          <a class="sbtn view" href="/alumni/<%= mentor.alumni_id %>">View profile</a>
+          <form method="POST" action="/alumni/<%= mentor.alumni_id %>/mentor">
+            <input type="hidden" name="message" value="Hello <%= mentor.full_name %>, I am looking for guidance with <%= form.career_goal %>. I would appreciate the opportunity to learn from your experience.">
+            <button class="sbtn edit" type="submit">Request mentorship</button>
+          </form>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+<% } %>
+<%- include('partials/footer') %>

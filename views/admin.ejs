@@ -10,6 +10,8 @@
   <div class="stat-card"><h3>Jobs</h3><p data-count="<%= totals.jobs %>">0</p></div>
   <div class="stat-card"><h3>Events</h3><p data-count="<%= totals.events %>">0</p></div>
   <div class="stat-card"><h3>RSVPs</h3><p data-count="<%= totals.rsvps %>">0</p></div>
+  <div class="stat-card"><h3>Mentorship requests</h3><p data-count="<%= totals.mentorship_requests %>">0</p></div>
+  <div class="stat-card"><h3>Pending requests</h3><p data-count="<%= totals.pending_mentorships %>">0</p></div>
 </section>
 
 <section class="charts">
@@ -17,6 +19,7 @@
   <div class="chart-box"><h3>Alumni by graduation year</h3><canvas id="cYear"></canvas></div>
   <div class="chart-box"><h3>Employment status</h3><canvas id="cStatus"></canvas></div>
   <div class="chart-box"><h3>New alumni (last 6 months)</h3><canvas id="cMonth"></canvas></div>
+  <div class="chart-box"><h3>Mentorship request status</h3><canvas id="cMentorship"></canvas></div>
 </section>
 
 <section class="card">
@@ -58,6 +61,7 @@
     make('cYear', 'line', charts.year, 'Alumni');
     make('cStatus', 'doughnut', charts.status, 'Alumni');
     make('cMonth', 'bar', charts.month, 'New alumni');
+    make('cMentorship', 'doughnut', charts.mentorship, 'Requests');
   });
 </script>
 <%- include('partials/footer') %>
