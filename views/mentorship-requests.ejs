@@ -1,0 +1,40 @@
+<%- include('partials/header') %>
+<section class="page-head">
+  <div>
+    <p class="eyebrow">MENTOR DASHBOARD</p>
+    <h1>Mentorship requests</h1>
+    <p class="muted">Review requests from alumni and students who want to learn from your experience.</p>
+  </div>
+  <a class="btn btn-light" href="/mentorship">Find a mentor</a>
+</section>
+
+<% if (!requests.length) { %>
+  <div class="card empty">You have no mentorship requests yet.</div>
+<% } else { %>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Requester</th><th>Message</th><th>Received</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>
+        <% requests.forEach((request) => { %>
+          <tr>
+            <td><strong><%= request.requester_name %></strong><br><span class="muted"><%= request.department || 'Alumni' %><%= request.graduation_year ? ' · Class of ' + request.graduation_year : '' %></span></td>
+            <td style="max-width:360px;white-space:normal"><%= request.message %></td>
+            <td><%= fmtDate(request.created_at) %></td>
+            <td><span class="pill"><%= request.status %></span></td>
+            <td>
+              <% if (request.status === 'pending') { %>
+                <div class="row-actions">
+                  <form method="POST" action="/mentorship/requests/<%= request.id %>/status"><input type="hidden" name="status" value="accepted"><button class="sbtn view" type="submit">Accept</button></form>
+                  <form method="POST" action="/mentorship/requests/<%= request.id %>/status"><input type="hidden" name="status" value="declined"><button class="sbtn del" type="submit">Decline</button></form>
+                </div>
+              <% } else if (request.status === 'accepted') { %>
+                <form method="POST" action="/mentorship/requests/<%= request.id %>/status"><input type="hidden" name="status" value="completed"><button class="sbtn edit" type="submit">Mark completed</button></form>
+              <% } else { %><span class="muted">No action</span><% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+<%- include('partials/footer') %>
