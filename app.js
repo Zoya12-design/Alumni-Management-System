@@ -305,6 +305,35 @@ app.post('/mentorship/recommendations', async (req, res) => {
   });
 });
 
+
+app.get('/mentorship/requests', async (req, res) => {
+  const [requests] = await db.query(
+    `SELECT mr.id, mr.message, mr.status, mr.created_at,
+            a.full_name AS requester_name, a.department, a.graduation_year
+     FROM mentorship_requests mr
+     JOIN alumni a ON a.user_id = mr.requester_user_id
+     WHERE mr.mentor_user_id = ?
+     ORDER BY mr.created_at DESC LIMIT 100`,
+    [req.session.user.id]
+  );
+  res.render('mentorship-requests', { title: 'Mentorship requests', requests });
+});
+
+app.post('/mentorship/requests/:id/status', async (req, res) => {
+  const status = String(req.body.status || '');
+  if (!['accepted', 'declined', 'completed'].includes(status)) {
+    flash(req, 'error', 'Invalid mentorship request status.');
+    return res.redirect('/mentorship/requests');
+  }
+  const [result] = await db.query(
+    'UPDATE mentorship_requests SET status=? WHERE id=? AND mentor_user_id=?',
+    [status, req.params.id, req.session.user.id]
+  );
+  flash(req, result.affectedRows ? 'success' : 'error',
+    result.affectedRows ? 'Mentorship request updated.' : 'Request not found or you are not allowed to update it.');
+  res.redirect('/mentorship/requests');
+});
+
 // ---------- Alumni: READ (directory with filters, search, pagination) ----------
 app.get('/alumni', async (req, res) => {
   const q = (req.query.q || '').trim();
