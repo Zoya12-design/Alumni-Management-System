@@ -3,9 +3,10 @@ const DEFAULT_BASE_URL = 'https://openrouter.ai/api/v1';
 const normalize = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9+#. ]/g, ' ').split(/\s+/).filter(Boolean);
 const unique = (items) => [...new Set(items)];
 
-function fallbackRecommendations(goal, skills, candidates) {
+function fallbackRecommendations(goal, skills, industry, candidates) {
   const wantedSkills = unique(normalize(skills));
   const goalWords = unique(normalize(goal)).filter((word) => word.length > 2);
+  const industryWords = unique(normalize(industry)).filter((word) => word.length > 2);
   return candidates.map((mentor) => {
     const mentorSkills = unique(normalize(mentor.skills));
     const profileWords = unique(normalize([
@@ -14,9 +15,11 @@ function fallbackRecommendations(goal, skills, candidates) {
     ].join(' ')));
     const skillMatches = wantedSkills.filter((skill) => mentorSkills.includes(skill));
     const goalMatches = goalWords.filter((word) => profileWords.includes(word));
-    const score = Math.min(98, 35 + skillMatches.length * 12 + goalMatches.length * 4 + (mentor.open_to_mentor ? 8 : 0));
+    const industryMatches = industryWords.filter((word) => profileWords.includes(word));
+    const score = Math.min(98, 35 + skillMatches.length * 12 + goalMatches.length * 4 + industryMatches.length * 6 + (mentor.open_to_mentor ? 8 : 0));
     const reasonParts = [];
     if (skillMatches.length) reasonParts.push('Relevant skills: ' + skillMatches.slice(0, 4).join(', '));
+    if (industryMatches.length) reasonParts.push('Industry overlap: ' + industryMatches.slice(0, 3).join(', '));
     if (mentor.job_title || mentor.company) reasonParts.push([mentor.job_title, mentor.company].filter(Boolean).join(' at '));
     if (!reasonParts.length) reasonParts.push('This alumnus has volunteered to support mentorship.');
     return {
@@ -42,7 +45,7 @@ async function getMentorRecommendations({ goal, skills, industry, candidates }) 
   const model = process.env.LLM_MODEL;
   if (!apiKey || !model) {
     return {
-      recommendations: fallbackRecommendations(goal, skills, candidates),
+      recommendations: fallbackRecommendations(goal, skills, industry, candidates),
       mode: 'fallback',
       warning: 'LLM_API_KEY and LLM_MODEL are not configured. Showing transparent skills-based recommendations until an API key is added.'
     };
@@ -109,7 +112,7 @@ async function getMentorRecommendations({ goal, skills, industry, candidates }) 
     return { recommendations, mode: 'ai' };
   } catch (error) {
     return {
-      recommendations: fallbackRecommendations(goal, skills, candidates),
+      recommendations: fallbackRecommendations(goal, skills, industry, candidates),
       mode: 'fallback',
       warning: 'AI matching is temporarily unavailable (' + String(error.message || 'provider error').slice(0, 120) + '). Showing skills-based recommendations instead.'
     };
