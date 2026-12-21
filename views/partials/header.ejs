@@ -16,6 +16,7 @@
     <li><a href="/" class="<%= path === '/' ? 'active' : '' %>">Home</a></li>
     <% if (currentUser) { %>
       <li><a href="/alumni" class="<%= path.startsWith('/alumni') ? 'active' : '' %>">Alumni</a></li>
+      <li><a href="/mentorship" class="<%= path.startsWith('/mentorship') ? 'active' : '' %>">Mentorship</a></li>
       <li><a href="/jobs" class="<%= path.startsWith('/jobs') ? 'active' : '' %>">Jobs</a></li>
       <li><a href="/events" class="<%= path.startsWith('/events') ? 'active' : '' %>">Events</a></li>
       <% if (currentUser.role === 'admin') { %><li><a href="/admin" class="<%= path.startsWith('/admin') ? 'active' : '' %>">Admin</a></li><% } %>
