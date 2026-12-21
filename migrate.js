@@ -36,6 +36,23 @@ async function ensureSchema() {
     await db.query('ALTER TABLE alumni ADD COLUMN open_to_mentor BOOLEAN DEFAULT FALSE');
   if (!(await hasColumn('alumni', 'featured')))
     await db.query('ALTER TABLE alumni ADD COLUMN featured BOOLEAN DEFAULT FALSE');
+
+  // Structured mentorship requests; existing email-based requests remain supported.
+  await db.query(`CREATE TABLE IF NOT EXISTS mentorship_requests (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    requester_user_id INT NOT NULL,
+    mentor_user_id INT NOT NULL,
+    mentor_alumni_id INT NOT NULL,
+    message TEXT NOT NULL,
+    status ENUM('pending','accepted','declined','completed') NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    INDEX idx_mentorship_requester (requester_user_id),
+    INDEX idx_mentorship_mentor_status (mentor_user_id, status),
+    CONSTRAINT fk_mentorship_requester FOREIGN KEY (requester_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_mentorship_mentor FOREIGN KEY (mentor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_mentorship_alumni FOREIGN KEY (mentor_alumni_id) REFERENCES alumni(id) ON DELETE CASCADE
+  )`);
 }
 
 module.exports = { ensureSchema };
