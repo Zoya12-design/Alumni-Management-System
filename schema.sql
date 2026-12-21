@@ -73,3 +73,20 @@ CREATE TABLE IF NOT EXISTS announcements (
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 -- (The "sessions" table for express-mysql-session is created automatically.)
+
+-- Structured mentorship requests (also ensured by migrate.js on existing databases)
+CREATE TABLE IF NOT EXISTS mentorship_requests (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  requester_user_id INT NOT NULL,
+  mentor_user_id INT NOT NULL,
+  mentor_alumni_id INT NOT NULL,
+  message TEXT NOT NULL,
+  status ENUM('pending','accepted','declined','completed') NOT NULL DEFAULT 'pending',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  INDEX idx_mentorship_requester (requester_user_id),
+  INDEX idx_mentorship_mentor_status (mentor_user_id, status),
+  FOREIGN KEY (requester_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (mentor_user_id) REFERENCES users(id) ON DELETE CASCADE,
+  FOREIGN KEY (mentor_alumni_id) REFERENCES alumni(id) ON DELETE CASCADE
+);
